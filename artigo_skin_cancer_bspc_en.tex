@@ -45,10 +45,10 @@
 \subsection*{Highlights}
 \begin{itemize}
     \item Lesion-grouped 70/15/15 split eliminates multi-image data leakage in HAM10000.
-    \item Systematic ablation from handcrafted ABCD descriptors to hybrid deep learning.
-    \item Hybrid EfficientNetV2B0 + ABCD fusion achieves 76.6\% accuracy and 0.603 MCC.
-    \item Post-hoc class threshold tuning improves macro sensitivity (+1.6 percentage points).
-    \item Grouped bootstrap, ECE/Brier calibration, Grad-CAM, and perturbation audits.
+    \item Systematic ablation from 30 ABCD descriptors to hybrid multimodal deep learning.
+    \item ABCD tabular fusion boosts EfficientNetV2B0 macro recall by +5.3 percentage points.
+    \item Clinical threshold tuning raises melanoma sensitivity from 47.6\% to 86.1\%.
+    \item Grouped bootstrap, Temperature Scaling (ECE 3.26\%), Grad-CAM, and robustness audits.
 \end{itemize}
 \noindent\rule{\textwidth}{0.6pt}
 \vspace{0.5em}
@@ -58,9 +58,9 @@
 %% ============================================================================
 \begin{abstract}
 \noindent\textbf{Background and Objective:} Computer-aided diagnosis (CAD) of dermatoscopic images requires both high sensitivity for life-threatening malignancies and rigorous methodological isolation to avoid optimistic bias from duplicate lesion views. This study investigates the progression from interpretable handcrafted dermatoscopic descriptors to a hybrid multimodal deep learning architecture on the seven-class HAM10000 benchmark, explicitly addressing lesion-level data leakage, severe class imbalance, probabilistic calibration, and clinically oriented decision threshold optimization.\\
-\noindent\textbf{Methods:} All 10,015 dermatoscopic images (7,470 unique lesions) were partitioned into 70\% training, 15\% validation, and 15\% hold-out test sets using stratified grouping by \texttt{lesion\_id}, ensuring zero lesion overlap across splits. Hair artifacts were mitigated via morphological Black-Hat filtering and Telea inpainting (DullRazor) on $224 \times 224$ center-cropped images. A 30-dimensional clinical feature vector encoding the dermatological ABCD rule---RGB and HSV chromatic means (6), Haralick Gray-Level Co-occurrence Matrix (GLCM, 4) and uniform Local Binary Patterns (LBP, 13), and Otsu-segmented log-transformed Hu invariant moments (7)---was first evaluated incrementally with a class-balanced Random Forest baseline. Subsequently, a hybrid architecture fusing an ImageNet-pretrained \textbf{EfficientNetV2B0} visual backbone with the standardized ABCD tabular branch was trained in TensorFlow/Keras under a two-stage fine-tuning protocol using Sparse Focal Loss ($\gamma=2.0$) and uniform class sampling, and benchmarked against \textbf{ResNet50} and \textbf{ConvNeXt-Tiny} across multiple random seeds. Post-hoc per-class decision thresholds ($\theta_k$) were calibrated exclusively on the validation split.\\
-\noindent\textbf{Results:} In the Random Forest baseline, chromatic descriptors alone achieved 44.0\% multiclass accuracy; incorporating GLCM and LBP texture descriptors increased accuracy to 54.9\% (+10.9 percentage points), whereas full ABCD + DullRazor reached 53.3\% multiclass accuracy (70.5\% One-vs-Rest balanced accuracy), constrained by severe manifold overlap observed in t-SNE projections. Transitioning to the threshold-optimized hybrid \textbf{EfficientNetV2B0} elevated hold-out test performance to \textbf{76.6\% Multiclass Accuracy} (95\% grouped bootstrap CI: 74.4\%--78.7\%), \textbf{93.3\% Mean OvR Accuracy}, \textbf{74.6\% Multiclass Balanced Accuracy (Macro Recall)} (95\% CI: 71.2\%--77.8\%), \textbf{0.646 Macro F1-Score}, \textbf{0.603 Macro OvR Matthews Correlation Coefficient (MCC)}, \textbf{0.949 Macro ROC-AUC}, and \textbf{0.670 Macro PR-AUC}. Probabilistic calibration yielded a multiclass Brier Score of 0.284 and an Expected Calibration Error (ECE) of 0.068 (6.8\%).\\
-\noindent\textbf{Conclusions:} Within the evaluated lesion-grouped protocol, hybrid transfer learning with EfficientNetV2B0 significantly outperforms classical feature-engineered ensembles ($p < 0.0001$, McNemar and paired cluster bootstrap tests) while maintaining low computational overhead ($5.9 \times 10^6$ backbone parameters). Clinical error auditing of melanoma false negatives, Grad-CAM visual explanations, and photometric perturbation tests underscore both the screening potential of threshold calibration and the need for external multi-center validation prior to clinical deployment.
+\noindent\textbf{Methods:} All 13,354 dermatoscopic images across 7,470 unique lesions (\texttt{lesion\_id}) from the standardized HAM10000 repository (\texttt{marmal88/skin\_cancer}) were partitioned into 69.8\% training ($N=9,326$; 5,231 lesions), 14.8\% validation ($N=1,975$; 1,120 lesions), and 15.4\% hold-out test sets ($N=2,053$; 1,119 lesions) using a 20-fold \texttt{StratifiedGroupKFold} grouped strictly by \texttt{lesion\_id}, ensuring zero lesion overlap across splits. Hair artifacts were mitigated via morphological Black-Hat filtering ($9\times 9$) and Telea inpainting (DullRazor) on $224 \times 224$ center-cropped images. A 30-dimensional clinical feature vector encoding the dermatological ABCD rule---RGB and HSV chromatic means (6), Haralick Gray-Level Co-occurrence Matrix (GLCM, 4) and uniform Local Binary Patterns (LBP, 13), and Otsu-segmented log-transformed Hu invariant moments (7), reduced to 27 active non-zero-variance descriptors via leak-free \texttt{VarianceThreshold}---was first evaluated incrementally with a class-balanced Random Forest baseline and \texttt{SMOTEENN} resampling. Subsequently, a hybrid architecture fusing an ImageNet-pretrained \textbf{EfficientNetV2B0} visual backbone with the standardized ABCD tabular branch was trained in \texttt{TensorFlow/Keras} under a two-stage fine-tuning protocol using Sparse Focal Loss ($\gamma=2.0$) and uniform class sampling ($1/7$), and benchmarked against visual-only \textbf{EfficientNetV2B0}, \textbf{ResNet50}, and \textbf{ConvNeXt-Tiny} across multiple random seeds ($\{42, 100, 2024\}$). Post-hoc per-class decision thresholds ($\theta_k$) and Temperature Scaling ($T$) were calibrated exclusively on the validation split.\\
+\noindent\textbf{Results:} In the Random Forest baseline, chromatic descriptors alone achieved 61.4\% multiclass accuracy (24.8\% Macro Recall); incorporating GLCM and LBP texture descriptors increased accuracy to 70.2\% (+8.8 percentage points, 33.0\% Macro Recall), whereas full ABCD + DullRazor reached 70.9\% multiclass accuracy (91.7\% Mean One-vs-Rest accuracy, 33.3\% Macro Recall, 0.887 Macro ROC-AUC), and leak-free \texttt{SMOTEENN} elevated Macro Recall to 42.1\% (55.9\% Melanoma Recall). Across multi-seed deep learning evaluations under standard \texttt{argmax} inference, fusing the ABCD tabular branch with \textbf{EfficientNetV2B0} improved Macro Recall from $55.1\% \pm 1.3\%$ (visual-only) to $\mathbf{60.5\% \pm 2.7\%}$ ($+5.3$ p.p.), Multiclass Accuracy from $68.7\% \pm 1.2\%$ to $\mathbf{69.8\% \pm 2.0\%}$ (91.4\% Mean OvR Accuracy), Macro F1 from $0.487 \pm 0.011$ to $\mathbf{0.518 \pm 0.025}$, and Macro ROC-AUC to $\mathbf{0.927 \pm 0.004}$, outperforming \textbf{ConvNeXt-Tiny} ($68.8\% \pm 2.4\%$ accuracy, $57.6\% \pm 2.2\%$ Macro Recall) with $4.6\times$ fewer parameters, while the $3.9\times$ larger \textbf{ResNet50} baseline achieved the highest uncalibrated general performance ($71.0\% \pm 2.2\%$ accuracy, $64.2\% \pm 0.8\%$ Macro Recall, $0.935 \pm 0.003$ ROC-AUC). Applying validation-calibrated clinical threshold optimization ($\theta_k$) to the hybrid \textbf{EfficientNetV2B0} shifted operation into a high-sensitivity malignancy triage regime, raising \textbf{Melanoma Recall from $47.6\% \pm 5.3\%$ to $84.3\% \pm 2.8\%$ across seeds} and reaching \textbf{86.1\% on the primary seed} ($205/238$ melanomas detected; 95\% grouped bootstrap CI: 80.4\%--91.3\%), alongside 77.3\% Vascular Lesion Recall and 73.0\% Basal Cell Carcinoma Recall, trading off global multiclass accuracy (59.0\%, 95\% CI: 55.6\%--62.2\%; Mean OvR Accuracy: 88.3\%) due to conservative false-positive biopsy referrals. Temperature Scaling ($T=0.82$) improved probabilistic calibration from an uncalibrated ECE of 6.55\% (Brier Score 0.4161) to \textbf{ECE = 3.26\% (Brier Score 0.4114)}.\\
+\noindent\textbf{Conclusions:} Within a strict lesion-isolated protocol, multimodal ABCD fusion consistently enhances compact CNN feature representations, while post-hoc threshold calibration and Temperature Scaling provide a transparent mechanism to balance general multiclass accuracy against high-sensitivity melanoma screening and photometric perturbation robustness.
 
 \vspace{0.6em}
 \noindent\textbf{Keywords:} Skin Cancer Classification; HAM10000; Dermoscopy; EfficientNetV2B0; Multimodal Deep Learning; ABCD Rule; Threshold Calibration; Data Leakage Prevention.
@@ -70,24 +70,24 @@
 %% 1. INTRODUCTION
 %% ============================================================================
 \section{Introduction}
-Cutaneous malignancies represent the most prevalent class of human cancers worldwide \cite{sung2021, siegel2024}. Although non-melanoma skin cancers such as basal cell carcinoma (BCC) and squamous cell precursors like actinic keratoses (AKIEC) account for the majority of clinical incidences, cutaneous melanoma (MEL) remains responsible for the vast majority of skin cancer mortality due to its rapid metastatic potential \cite{rigel2010}. Early detection via dermatoscopic inspection raises five-year melanoma survival above 95\%, whereas late-stage diagnosis carries a dismal prognosis \cite{ Kittler2002, tschandl2018}. However, visual inspection of dermatoscopic images is subject to substantial inter-observer variability among clinicians, motivating the development of reliable Computer-Aided Diagnosis (CAD) systems \cite{esteva2017, haenssle2018}.
+Cutaneous malignancies represent the most prevalent class of human cancers worldwide \cite{sung2021, siegel2024}. Although non-melanoma skin cancers such as basal cell carcinoma (BCC) and squamous cell precursors like actinic keratoses (AKIEC) account for the majority of clinical incidences, cutaneous melanoma (MEL) remains responsible for the vast majority of skin cancer mortality due to its rapid metastatic potential \cite{rigel2010}. Early detection via dermatoscopic inspection raises five-year melanoma survival above 95\%, whereas late-stage diagnosis carries a dismal prognosis \cite{Kittler2002, tschandl2018}. However, visual inspection of dermatoscopic images is subject to substantial inter-observer variability among clinicians, motivating the development of reliable Computer-Aided Diagnosis (CAD) systems \cite{esteva2017, haenssle2018}.
 
 Automatic multiclass classification on dermatoscopic repositories such as HAM10000 \cite{tschandl2018} poses four intertwined biomedical signal processing challenges:
 \begin{enumerate}
     \item \textbf{Acquisition Artifacts:} Cutaneous hair shafts, ruler markings, and air bubbles occlude pigment networks and distort lesion boundaries \cite{lee1997, celebi2019}.
-    \item \textbf{Extreme Class Imbalance:} Benign melanocytic nevi (NV) represent approximately 67\% of HAM10000, outnumbering rare categories such as dermatofibroma (DF, 1.1\%) and vascular lesions (VASC, 1.4\%) by more than 45:1 \cite{tschandl2018}.
+    \item \textbf{Extreme Class Imbalance:} Benign melanocytic nevi (NV) represent approximately 66.9\% of the dataset, outnumbering rare categories such as dermatofibroma (DF, 1.15\%) and vascular lesions (VASC, 1.42\%) by more than 45:1 \cite{tschandl2018}.
     \item \textbf{Asymmetric Clinical Misclassification Costs:} A false negative (FN) in melanoma delays potentially curative excision, whereas a false positive (FP) leads to a confirmatory biopsy---a clinically acceptable trade-off in screening triage \cite{codella2019}.
-    \item \textbf{Lesion-Level Data Leakage in Literature Benchmarks:} HAM10000 contains 10,015 images acquired from 7,470 unique lesions (\texttt{lesion\_id}), meaning multiple images correspond to sequential or magnified captures of the exact same lesion. Studies that perform naive image-level random splitting inadvertently place views of the same lesion in both training and test sets, artificially inflating reported accuracies above 90\% \cite{cassidy2022, maron2019}.
+    \item \textbf{Lesion-Level Data Leakage in Literature Benchmarks:} HAM10000 was acquired from 7,470 unique lesions (\texttt{lesion\_id}), meaning multiple images correspond to sequential or magnified captures of the exact same lesion. Studies that perform naive image-level random splitting inadvertently place views of the same lesion in both training and test sets, artificially inflating reported accuracies above 90\% \cite{cassidy2022, maron2019}.
 \end{enumerate}
 
 Historically, dermatoscopic CAD relied on handcrafted descriptors inspired by clinical semiotics, notably the ABCD rule (\textit{Asymmetry, Border, Color, Diameter}) \cite{nachbar1994}, combined with texture operators such as Gray-Level Co-occurrence Matrices (GLCM) \cite{haralick1973}, Local Binary Patterns (LBP) \cite{ojala2002}, and morphological shape descriptors like Hu invariant moments \cite{hu1962}, classified via Random Forests \cite{breiman2001} or Support Vector Machines. Conversely, modern deep convolutional neural networks (CNNs) such as ResNet \cite{he2016}, ConvNeXt \cite{liu2022}, and EfficientNetV2 \cite{tan2021}, as well as Vision Transformers (ViT) \cite{dosovitskiy2021, liu2021swin}, learn hierarchical representations directly from pixels via transfer learning from ImageNet \cite{deng2009}.
 
 Rather than treating handcrafted engineering and deep learning as disconnected paradigms, this work presents a systematic, leak-free experimental investigation comparing progressive feature engineering, component ablation, and hybrid multimodal deep learning under strictly identical lesion-grouped partitions. The main scientific contributions of this study are fourfold:
 \begin{enumerate}
-    \item \textbf{Strict Lesion-Grouped Protocol and Metric Disambiguation:} We enforce a 70\%/15\%/15\% train/validation/test partition grouped by \texttt{lesion\_id} with zero overlap, and mathematically disambiguate global multiclass accuracy from mean One-vs-Rest (OvR) binary accuracy, preventing optimistic reporting distortions under severe class imbalance.
-    \item \textbf{Incremental Feature Engineering and Component Ablation:} We quantify the marginal contribution and collinearity trade-offs of chromatic (RGB/HSV), textural (GLCM/LBP), morphological (Otsu + Hu moments), and hair-inpainting (DullRazor) stages in a Random Forest baseline.
-    \item \textbf{Hybrid Multimodal Transfer Learning and Comparative Benchmarking:} We fuse an ImageNet-pretrained \textbf{EfficientNetV2B0} backbone with the 30-dimensional ABCD clinical feature vector under Sparse Focal Loss and balanced mini-batch sampling, benchmarking it against visual-only EfficientNetV2B0, \textbf{ResNet50}, and \textbf{ConvNeXt-Tiny} across multiple random seeds with paired statistical tests and computational profiling.
-    \item \textbf{Clinically Oriented Threshold Optimization, Calibration, and Error Auditing:} We formally separate probabilistic calibration (Brier Score, ECE, Temperature Scaling) from post-hoc per-class threshold tuning ($\theta_k$), and conduct an in-depth clinical audit of melanoma false negatives, Grad-CAM explainability, and robustness to photometric perturbations.
+    \item \textbf{Strict Lesion-Grouped Protocol and Metric Disambiguation:} We enforce a 70\%/15\%/15\% train/validation/test partition grouped by \texttt{lesion\_id} with zero overlap ($N_{\text{total}} = 13,354$ images across 7,470 unique lesions; $N_{\text{test}} = 2,053$ images across 1,119 lesions), and mathematically disambiguate global multiclass accuracy from mean One-vs-Rest (OvR) binary accuracy, preventing optimistic reporting distortions under severe class imbalance.
+    \item \textbf{Incremental Feature Engineering and Component Ablation:} We quantify the marginal contribution and trade-offs of chromatic (RGB/HSV), textural (GLCM/LBP), morphological (Otsu + Hu moments), hair-inpainting (DullRazor), and synthetic resampling (\texttt{SMOTEENN}) stages in a Random Forest baseline.
+    \item \textbf{Hybrid Multimodal Transfer Learning and Multi-Seed Comparative Benchmarking:} We fuse an ImageNet-pretrained \textbf{EfficientNetV2B0} backbone with the 27 active ABCD clinical features under Sparse Focal Loss and balanced mini-batch sampling, benchmarking it against visual-only \textbf{EfficientNetV2B0}, \textbf{ResNet50}, and \textbf{ConvNeXt-Tiny} across multiple random seeds ($\{42, 100, 2024\}$) with paired statistical tests and hardware runtime profiling.
+    \item \textbf{Clinically Oriented Threshold Optimization, Temperature Scaling Calibration, and Error Auditing:} We formally separate probabilistic calibration (Brier Score, ECE, Temperature Scaling) from post-hoc per-class threshold tuning ($\theta_k$), demonstrating how clinical threshold weighting transitions the hybrid model into an 86.1\%-sensitivity melanoma triage system, supported by a clinical audit of melanoma false negatives, Grad-CAM explainability, and photometric perturbation robustness tests.
 \end{enumerate}
 
 %% ============================================================================
@@ -98,7 +98,7 @@ Early dermatoscopic CAD systems translated clinical heuristics---such as Stolz's
 
 Following the landmark demonstration by Esteva et al. \cite{esteva2017} and the release of the HAM10000 dataset by Tschandl et al. \cite{tschandl2018} within the ISIC challenges \cite{codella2019, tschandl2020}, deep transfer learning became the dominant paradigm. Numerous studies explored ResNet50 \cite{he2016}, DenseNet201 \cite{huang2017}, MobileNetV2 \cite{sandler2018}, EfficientNet \cite{tan2019, tan2021}, ConvNeXt \cite{liu2022}, and Vision Transformers \cite{dosovitskiy2021, aladhadh2022, xin2022} for seven-class HAM10000 classification. Multimodal fusion combining CNN visual embeddings with patient metadata or handcrafted radiomic descriptors has also shown promise in improving minority-class discrimination \cite{yap2018, pacheco2020, ningrum2021}.
 
-Nevertheless, critical methodological audits by Cassidy et al. \cite{cassidy2022} and Bissoto et al. \cite{bissoto2020} revealed that a substantial fraction of published HAM10000 studies suffer from three recurring flaws: (i) performing random image-level splits or applying synthetic oversampling (e.g., SMOTE) prior to partitioning, leaking identical \texttt{lesion\_id} views into the test set; (ii) reporting mean One-vs-Rest accuracy ($\sim 90\text{--}95\%$) as if it were overall multiclass accuracy; and (iii) omitting confidence intervals, probabilistic calibration metrics (ECE/Brier) \cite{guo2017}, and paired statistical hypothesis testing \cite{demvsar2006}. Our methodology is specifically designed to close these gaps.
+Nevertheless, critical methodological audits by Cassidy et al. \cite{cassidy2022} and Bissoto et al. \cite{bissoto2020} revealed that a substantial fraction of published HAM10000 studies suffer from three recurring flaws: (i) performing random image-level splits or applying synthetic oversampling (e.g., SMOTE) prior to partitioning, leaking identical \texttt{lesion\_id} views into the test set; (ii) reporting mean One-vs-Rest accuracy ($\sim 88\text{--}95\%$) as if it were overall multiclass accuracy; and (iii) omitting confidence intervals, probabilistic calibration metrics (ECE/Brier) \cite{guo2017}, and paired statistical hypothesis testing \cite{demvsar2006}. Our methodology is specifically designed to close these gaps.
 
 %% ============================================================================
 %% 3. MATERIALS AND METHODS
@@ -106,18 +106,34 @@ Nevertheless, critical methodological audits by Cassidy et al. \cite{cassidy2022
 \section{Materials and Methods}
 
 \subsection{Dataset and Leak-Free Lesion-Grouped Partitioning}
-We utilized the complete HAM10000 (\textit{Human Against Machine with 10000 training images}) benchmark \cite{tschandl2018} (ingested via the standardized repository \texttt{marmal88/skin\_cancer}), comprising $N = 10,015$ dermatoscopic RGB images acquired from 7,470 unique lesions (\texttt{lesion\_id}) across seven diagnostic categories: \textit{Actinic Keratoses and Intraepithelial Carcinoma} (AKIEC, 327 images), \textit{Basal Cell Carcinoma} (BCC, 514), \textit{Benign Keratosis-like Lesions} (BKL, 1,099), \textit{Dermatofibroma} (DF, 115), \textit{Melanocytic Nevi} (NV, 6,705), \textit{Melanoma} (MEL, 1,113), and \textit{Vascular Lesions} (VASC, 142). Ground-truth labels in HAM10000 were established via histopathology ($>50\%$), digital follow-up, in-vivo confocal microscopy, or expert consensus \cite{tschandl2018}.
+We utilized the HAM10000 (\textit{Human Against Machine with 10000 training images}) benchmark \cite{tschandl2018} ingested via the standardized Hugging Face repository \texttt{marmal88/skin\_cancer} (concatenating all repository splits: 9,577 train, 2,492 validation, and 1,285 test samples to ensure complete coverage before custom lesion-level grouping). This yielded $N_{\text{total}} = 13,354$ dermatoscopic RGB images distributed across \textbf{7,470 unique lesions (\texttt{lesion\_id})} and seven diagnostic categories:
+\begin{itemize}
+    \item \textit{Actinic Keratoses and Intraepithelial Carcinoma} (\texttt{AKIEC}): 439 images (3.29\%) across 228 unique lesions;
+    \item \textit{Basal Cell Carcinoma} (\texttt{BCC}): 678 images (5.08\%) across 327 unique lesions;
+    \item \textit{Benign Keratosis-like Lesions} (\texttt{BKL}): 1,465 images (10.97\%) across 727 unique lesions;
+    \item \textit{Dermatofibroma} (\texttt{DF}): 154 images (1.15\%) across 73 unique lesions;
+    \item \textit{Melanoma} (\texttt{MEL}): 1,500 images (11.23\%) across 614 unique lesions;
+    \item \textit{Melanocytic Nevi} (\texttt{NV}): 8,929 images (66.86\%) across 5,403 unique lesions;
+    \item \textit{Vascular Lesions} (\texttt{VASC}): 189 images (1.42\%) across 98 unique lesions.
+\end{itemize}
+Ground-truth labels in HAM10000 were established via histopathology ($>50\%$), digital follow-up, in-vivo confocal microscopy, or expert consensus \cite{tschandl2018}.
 
-To prevent lesion-level data leakage, the dataset was partitioned into \textbf{70\% Training}, \textbf{15\% Validation}, and \textbf{15\% Hold-Out Test} ($N_{\text{test}} = 1,437$ images) using \texttt{StratifiedGroupKFold} grouped strictly by \texttt{lesion\_id} and stratified by diagnostic label (master seed fixed at 42; multi-seed sensitivity evaluated across seeds $\{42, 100, 2024\}$). Programmatic assertions verified zero intersection of \texttt{lesion\_id} sets across the three splits:
+To prevent lesion-level data leakage, the dataset was partitioned using a 20-fold \texttt{StratifiedGroupKFold} (shuffle enabled, master seed $= 42$) grouped strictly by \texttt{lesion\_id} and stratified by diagnostic class, allocating 14 folds (70\%) to Training, 3 folds (15\%) to Validation, and 3 folds (15\%) to Hold-Out Testing:
+\begin{itemize}
+    \item \textbf{Training Split:} $N_{\text{train}} = 9,326$ images (69.8\%) across 5,231 unique lesions;
+    \item \textbf{Validation Split:} $N_{\text{val}} = 1,975$ images (14.8\%) across 1,120 unique lesions;
+    \item \textbf{Hold-Out Test Split:} $N_{\text{test}} = 2,053$ images (15.4\%) across 1,119 unique lesions.
+\end{itemize}
+Programmatic assertions verified zero intersection of \texttt{lesion\_id} sets across the three splits:
 \begin{equation}
     \mathcal{L}_{\text{train}} \cap \mathcal{L}_{\text{val}} = \varnothing, \quad
     \mathcal{L}_{\text{train}} \cap \mathcal{L}_{\text{test}} = \varnothing, \quad
     \mathcal{L}_{\text{val}} \cap \mathcal{L}_{\text{test}} = \varnothing
 \end{equation}
-All feature selection (\texttt{VarianceThreshold}), feature standardization (\texttt{StandardScaler}), class weighting, and synthetic resampling were fitted \textbf{strictly on the training split}. Model selection (early stopping, learning rate reduction) and post-hoc threshold calibration ($\theta_k$) were performed \textbf{exclusively on the validation split}, keeping the hold-out test set completely isolated until final evaluation.
+All feature selection (\texttt{VarianceThreshold}), feature standardization (\texttt{StandardScaler}), class weighting, and synthetic resampling (\texttt{SMOTEENN}) were fitted \textbf{strictly on the training split}. Model selection (early stopping, learning rate reduction) and post-hoc threshold/temperature calibration ($\theta_k, T$) were performed \textbf{exclusively on the validation split}, keeping the hold-out test set ($N_{\text{test}} = 2,053$) completely isolated until final evaluation.
 
 \subsection{Image Preprocessing and Hair Removal (DullRazor)}
-Each original dermatoscopic image ($600 \times 450$ pixels) first underwent a 1:1 center crop ($\min(W, H)$) to preserve the native aspect ratio and circular morphology of the skin lesion, followed by bilinear resizing to $224 \times 224$ pixels. To attenuate dark hair shafts that corrupt texture and boundary descriptors, we implemented the \textbf{DullRazor} algorithm \cite{lee1997}:
+Each original dermatoscopic image first underwent a 1:1 center crop ($\min(W, H)$) to preserve the native aspect ratio and circular morphology of the skin lesion, followed by bilinear resizing to $224 \times 224$ pixels. To attenuate dark hair shafts that corrupt texture and boundary descriptors, we implemented the \textbf{DullRazor} algorithm \cite{lee1997}:
 \begin{enumerate}
     \item Conversion of the RGB image to 8-bit grayscale ($I_{\text{gray}}$).
     \item Morphological \textbf{Black-Hat} filtering using a $9 \times 9$ rectangular structuring element $B_{9\times 9}$: $I_{\text{bh}} = (I_{\text{gray}} \bullet B_{9\times 9}) - I_{\text{gray}}$, isolating thin dark tubular structures.
@@ -125,42 +141,42 @@ Each original dermatoscopic image ($600 \times 450$ pixels) first underwent a 1:
     \item Fast marching restoration of occluded pixels via Telea's inpainting algorithm (\texttt{cv2.INPAINT\_TELEA}, radius $= 1$ px) \cite{telea2004}.
 \end{enumerate}
 
-\subsection{Handcrafted Clinical Feature Extraction (30 ABCD Descriptors)}
-To translate dermatological semiotics into a compact tabular representation, we extracted a 30-dimensional feature vector $\mathbf{f} \in \mathbb{R}^{30}$ structured into three clinical modules (matching the exact implementation in \texttt{eda\_pca\_skincancer.ipynb}):
+\subsection{Handcrafted Clinical Feature Extraction (30 ABCD Descriptors $\to$ 27 Active)}
+To translate dermatological semiotics into a compact tabular representation, we extracted an initial 30-dimensional feature vector $\mathbf{f}_{\text{raw}} \in \mathbb{R}^{30}$ in $24.76\text{ ms/image}$, structured into three clinical modules (matching the exact implementation in \texttt{eda\_pca\_skincancer.ipynb}):
 \begin{enumerate}
     \item \textbf{Chromatic Module (C --- 6 descriptors):} Mean pixel intensities across the three normalized RGB channels ($R, G, B \in [0, 1]$) and the three HSV channels ($H, S, V$), decoupling chromaticity from dermatoscope illumination intensity.
     \item \textbf{Border and Texture Module (B --- 17 descriptors):}
     \begin{itemize}
         \item \textit{Haralick GLCM (4 descriptors):} From the 256-level grayscale co-occurrence matrix computed at distance $d=1$ pixel and angle $\theta=0^\circ$ (symmetric, normalized) \cite{haralick1973}, we extracted \textit{Contrast}, \textit{Homogeneity}, \textit{Energy}, and \textit{Correlation}.
-        \item \textit{Uniform Local Binary Patterns (13 descriptors):} Using the circular operator $\text{LBP}_{P=8, R=1}^{\text{uniform}}$ \cite{ojala2002}, we computed a normalized 13-bin density histogram capturing micro-textural patterns (spots, flat areas, edges, and corners).
+        \item \textit{Uniform Local Binary Patterns (13 histogram bins):} Using the circular operator $\text{LBP}_{P=8, R=1}^{\text{uniform}}$ \cite{ojala2002}, we computed a normalized 13-bin density histogram (\texttt{bins=np.arange(0, 14), range=(0, 13)}) capturing micro-textural patterns (spots, flat areas, edges, and corners).
     \end{itemize}
-    \item \textbf{Asymmetry and Morphology Module (A --- 7 descriptors):} The lesion core was automatically segmented from the grayscale image via Otsu's adaptive thresholding \cite{otsu1979} (with polarity correction ensuring background $= 0$). From the resulting binary mask, we computed the seven scale-, translation-, and rotation-invariant \textbf{Hu Moments} ($h_1, \dots, h_7$) \cite{hu1962}, stabilized via a signed logarithmic transform:
+    \item \textbf{Asymmetry and Morphology Module (A --- 7 descriptors):} The lesion core was automatically segmented from the grayscale image via Otsu's adaptive thresholding \cite{otsu1979} (with polarity correction ensuring corner background $= 0$). From the resulting binary mask, we computed the seven scale-, translation-, and rotation-invariant \textbf{Hu Moments} ($h_1, \dots, h_7$) \cite{hu1962}, stabilized via a signed logarithmic transform:
     \begin{equation}
         \tilde{h}_i = -\operatorname{sgn}(h_i) \log_{10}\!\left(|h_i| + 10^{-12}\right), \quad i \in \{1, \dots, 7\}
     \end{equation}
 \end{enumerate}
-Zero-variance checks (\texttt{VarianceThreshold}) and $Z$-score standardization (\texttt{StandardScaler}) were fitted on $\mathbf{f}_{\text{train}}$.
+Fitting leak-free \texttt{VarianceThreshold} strictly on $\mathbf{f}_{\text{train}}$ automatically pruned the 3 upper zero-variance LBP histogram bins (since uniform LBP with $P=8$ populates $P+2=10$ active states in $\{0, \dots, 9\}$), yielding $N_{\text{tabular}} = \mathbf{27}$ active descriptors, which were standardized via \texttt{StandardScaler} ($Z$-score) fitted exclusively on the training split.
 
 \subsection{Baseline Classifier: Progressive Random Forest and Ablation Protocol}
-The interpretable baseline utilizes a \textbf{Random Forest} classifier \cite{breiman2001} (\texttt{scikit-learn}) configured with $\texttt{n\_estimators}=500$, $\texttt{max\_depth}=20$, $\texttt{min\_samples\_split}=5$, $\texttt{min\_samples\_leaf}=2$, Gini impurity criterion, $\texttt{max\_features}=\sqrt{M}$, and inverse-frequency cost-sensitive weighting ($\texttt{class\_weight='balanced'}$, $w_k = N_{\text{train}} / (K \cdot N_{\text{train}, k})$). We also evaluated synthetic resampling via \texttt{SMOTEENN} applied strictly inside the training split.
+The interpretable baseline utilizes a \textbf{Random Forest} classifier \cite{breiman2001} (\texttt{scikit-learn} \cite{pedregosa2011}) configured with $\texttt{n\_estimators}=500$, $\texttt{max\_depth}=20$, $\texttt{min\_samples\_split}=5$, $\texttt{min\_samples\_leaf}=2$, Gini impurity criterion, $\texttt{max\_features}=\sqrt{M}$, and inverse-frequency cost-sensitive weighting ($\texttt{class\_weight='balanced'}$, $w_k = N_{\text{train}} / (K \cdot N_{\text{train}, k})$).
 
-To quantify each component's effect, we conducted a progressive and ablative sequence: (i) Color only (6 features); (ii) Color + Texture without DullRazor (23 features); (iii) Color + Texture with DullRazor (23 features); (iv) Color + Texture + Shape without DullRazor (30 features); and (v) Full ABCD + DullRazor (30 features), both with default decision rules and post-hoc threshold calibration.
+To quantify each component's effect, we conducted a seven-stage progressive and ablative sequence on the test set ($N_{\text{test}} = 2,053$): (i) Color only (6 features); (ii) Color + Texture without DullRazor (23 features); (iii) Color + Texture with DullRazor (23 features); (iv) Full ABCD without DullRazor (30 features); (v) Baseline RF Complete (Full ABCD + DullRazor, 30 features); (vi) Baseline RF + \texttt{SMOTEENN} (synthetic minority oversampling + edited nearest-neighbor cleaning applied strictly inside the training split); and (vii) Baseline RF Optimized (applying post-hoc validation-calibrated thresholds $\theta_k$).
 
 \subsection{Hybrid Multimodal Deep Learning and Comparative Architectures}
-To overcome the representational ceiling of handcrafted descriptors, we developed a hybrid multimodal neural network in \texttt{TensorFlow 2.x / Keras} based on the \textbf{EfficientNetV2B0} backbone \cite{tan2021} pretrained on ImageNet-1k \cite{deng2009}. EfficientNetV2B0 combines training-aware neural architecture search (NAS) and fused mobile inverted bottleneck convolutions (\texttt{Fused-MBConv}), achieving high representational capacity with only $5.92 \times 10^6$ backbone parameters.
+To overcome the representational ceiling of handcrafted descriptors, we developed a hybrid multimodal neural network in \texttt{TensorFlow 2.x / Keras} based on the \textbf{EfficientNetV2B0} backbone \cite{tan2021} pretrained on ImageNet-1k \cite{deng2009}. EfficientNetV2B0 combines training-aware neural architecture search (NAS) and fused mobile inverted bottleneck convolutions (\texttt{Fused-MBConv}), achieving high representational capacity with a compact parameter footprint.
 
 The hybrid architecture processes two parallel inputs:
 \begin{enumerate}
-    \item \textbf{Visual Stream ($224 \times 224 \times 3$):} Dermatoscopic images in $[0, 255]$ pass through GPU-compiled on-the-fly data augmentation (random horizontal/vertical flips, random rotations $\pm 15\%$, zoom $\pm 10\%$, translation $\pm 8\%$, and contrast $\pm 15\%$, active only during training), followed by the native EfficientNetV2 preprocessing layer, the convolutional backbone, \texttt{GlobalAveragePooling2D} ($1280$-D), \texttt{Dropout(0.3)}, and a projection layer \texttt{Dense(128, ReLU)}.
-    \item \textbf{Clinical Tabular Stream ($30$-D):} The standardized ABCD feature vector $\mathbf{f}$ passes through a fully connected layer \texttt{Dense(64, ReLU)}.
-    \item \textbf{Late Multimodal Fusion Head:} The visual ($128$-D) and clinical ($64$-D) embeddings are concatenated ($192$-D), regularized via \texttt{Dropout(0.4)}, and mapped to class probabilities $\mathbf{p} \in \Delta^6$ via a \texttt{Dense(7, Softmax)} layer in \texttt{float32} precision.
+    \item \textbf{Visual Stream ($224 \times 224 \times 3$):} Dermatoscopic images in $[0, 255]$ pass through GPU-compiled on-the-fly data augmentation (\texttt{RandomFlip} horizontal and vertical, \texttt{RandomRotation} $\pm 15\%$, \texttt{RandomZoom} $\pm 10\%$, \texttt{RandomContrast} $\pm 15\%$, and \texttt{RandomTranslation} $\pm 8\%$, active only during training), followed by the native EfficientNetV2 preprocessing layer (\texttt{include\_preprocessing=True}), the convolutional backbone, \texttt{GlobalAveragePooling2D} ($1280$-D), \texttt{Dropout(0.3)}, and a projection layer \texttt{Dense(128, ReLU)}.
+    \item \textbf{Clinical Tabular Stream ($27$-D active ABCD):} The standardized ABCD feature vector $\mathbf{f} \in \mathbb{R}^{27}$ passes through a fully connected layer \texttt{Dense(64, ReLU)} ($27 \times 64 + 64 = 1,792$ weights).
+    \item \textbf{Late Multimodal Fusion Head:} The visual ($128$-D) and clinical ($64$-D) embeddings are concatenated ($192$-D), regularized via \texttt{Dropout(0.4)}, and mapped to class probabilities $\mathbf{p} \in \Delta^6$ via a \texttt{Dense(7, Softmax)} layer in \texttt{float32} precision (under a global \texttt{mixed\_float16} compute policy). The complete hybrid network comprises $6,086,423$ total parameters ($3,800,039$ trainable during fine-tuning).
 \end{enumerate}
 
 \subsubsection{Two-Stage Fine-Tuning, Balanced Sampling, and Sparse Focal Loss}
-To prevent catastrophic forgetting of ImageNet filters while addressing the 67\% NV class dominance, training followed a two-stage curriculum with an effective batch size of $B = 32$ (via distributed data parallelism on $2\times$ NVIDIA T4 GPUs or gradient accumulation):
+To prevent catastrophic forgetting of ImageNet filters while addressing the 66.86\% NV class dominance, training followed a two-stage curriculum with an effective global batch size of $B = 32$ ($16$ per replica across $2\times$ NVIDIA Tesla T4 GPUs under \texttt{tf.distribute.MirroredStrategy}):
 \begin{itemize}
-    \item \textbf{Stage 1 (Multimodal Head Warmup, up to 6--8 epochs):} The convolutional backbone remained completely frozen while the fusion head was trained using \texttt{AdamW} ($\eta_1 = 10^{-4}$, weight decay $= 10^{-4}$).
-    \item \textbf{Stage 2 (Gradual Top-Block Fine-Tuning, up to 16--22 epochs):} The top 35\% of convolutional blocks (\texttt{block6}, \texttt{block7}, and top conv layers) were unfrozen while keeping all \texttt{BatchNormalization} layers frozen in inference mode to preserve moving statistics. Training proceeded at a reduced learning rate $\eta_2 = 10^{-5}$ with \texttt{ReduceLROnPlateau} ($\text{factor}=0.2$, $\text{patience}=3$) and \texttt{EarlyStopping} ($\text{patience}=6$ on validation loss, restoring best weights).
+    \item \textbf{Stage 1 (Multimodal Head Warmup, 6 epochs):} The convolutional backbone remained completely frozen while the fusion head was trained using \texttt{AdamW} \cite{loshchilov2019} ($\eta_1 = 10^{-4}$, weight decay $= 10^{-4}$, \texttt{EarlyStopping} patience $= 4$ on \texttt{val\_loss}).
+    \item \textbf{Stage 2 (Gradual Top-Block Fine-Tuning, up to 16 epochs):} The top 35\% of layers in the backbone were unfrozen while keeping all \texttt{BatchNormalization} layers frozen in inference mode to preserve moving statistics. Training proceeded at a reduced learning rate $\eta_2 = 10^{-5}$ with \texttt{ReduceLROnPlateau} ($\text{factor}=0.2$, $\text{patience}=3$, $\min\text{LR}=10^{-7}$) and \texttt{EarlyStopping} ($\text{patience}=6$ on validation loss, restoring best weights).
 \end{itemize}
 During training, class-specific \texttt{tf.data.Dataset} streams were sampled uniformly with probability $1/K = 1/7$ (\texttt{sample\_from\_datasets}), and optimized under \textbf{Sparse Focal Loss} \cite{lin2017} ($\gamma = 2.0$):
 \begin{equation}
@@ -169,11 +185,11 @@ During training, class-specific \texttt{tf.data.Dataset} streams were sampled un
 which dynamically down-weights well-classified examples ($p_y \to 1$) and concentrates gradient updates on hard, minority, and borderline lesions.
 
 \subsubsection{Comparative Deep Learning Baselines and Multi-Seed Protocol}
-To fulfill rigorous benchmarking standards, we trained and evaluated three additional deep learning models under the exact same lesion-grouped partitions, image resolution ($224 \times 224$), augmentation pipeline, uniform sampling, Sparse Focal Loss ($\gamma=2.0$), and two-stage training budget across multiple random seeds ($\text{Seeds} \in \{42, 100, 2024\}$):
+To fulfill rigorous benchmarking standards, we trained and evaluated three additional deep learning models under the exact same lesion-grouped partitions ($N_{\text{train}}=9,326, N_{\text{val}}=1,975, N_{\text{test}}=2,053$), image resolution ($224 \times 224$), augmentation pipeline, uniform sampling, Sparse Focal Loss ($\gamma=2.0$), and two-stage training budget (6 warmup + 16 fine-tuning epochs) across multiple random seeds ($\text{Seeds} \in \{42, 100, 2024\}$):
 \begin{enumerate}
-    \item \textbf{ResNet50 Baseline \cite{he2016}:} Residual network with bottleneck skip connections ($23.59 \times 10^6$ backbone parameters).
-    \item \textbf{ConvNeXt-Tiny Baseline \cite{liu2022}:} Modernized pure ConvNet incorporating $7 \times 7$ depthwise convolutions, inverted bottlenecks, and GELU/LayerNorm design ($27.82 \times 10^6$ parameters).
-    \item \textbf{EfficientNetV2B0 (Visual-Only Ablation):} Identical to the flagship model but omitting the 30-D tabular ABCD fusion branch, isolating the contribution of multimodal integration.
+    \item \textbf{ResNet50 Baseline \cite{he2016}:} Residual network with bottleneck skip connections ($23,850,887$ total parameters; $18,563,591$ trainable in Phase 2).
+    \item \textbf{ConvNeXt-Tiny Baseline \cite{liu2022}:} Modernized pure ConvNet incorporating $7 \times 7$ depthwise convolutions, inverted bottlenecks, and GELU/LayerNorm design ($27,919,463$ total parameters; $19,767,815$ trainable in Phase 2).
+    \item \textbf{EfficientNetV2B0 (Visual-Only Ablation):} Identical to the flagship model but replacing the tabular ABCD branch with a zero-parameter zero-valued no-op bridge ($6,084,183$ total parameters; $3,797,799$ trainable in Phase 2), isolating the exact contribution of the 2,240-parameter multimodal ABCD fusion branch.
 \end{enumerate}
 
 \subsection{Post-Hoc Decision Threshold Optimization vs. Probabilistic Calibration}
@@ -184,9 +200,14 @@ For a mutually exclusive $K=7$ classification problem, applying class-specific d
     \hat{y} = \arg\max_{k \in \{1, \dots, K\}} \left( \frac{p_k}{\theta_k} \right)
     \label{eq:threshold_rule}
 \end{equation}
-Note that when all $\theta_k$ are equal (e.g., $\theta_k = 0.50, \forall k$), Eq.~\eqref{eq:threshold_rule} reduces algebraically to the standard rule $\hat{y} = \arg\max_k p_k$. Lowering $\theta_k$ for high-risk or minority classes increases their relative selection ratio $p_k / \theta_k$, boosting sensitivity (Recall). The threshold vector $\boldsymbol{\theta}^*$ was optimized \textbf{exclusively on the validation set} via coordinate ascent over the grid $\{0.10, 0.15, \dots, 0.90\}$ to maximize a composite clinical objective balancing macro F1, macro Recall, and melanoma sensitivity.
+When all $\theta_k$ are equal (e.g., $\theta_k = 0.50, \forall k$), Eq.~\eqref{eq:threshold_rule} reduces algebraically to the standard rule $\hat{y} = \arg\max_k p_k$. Lowering $\theta_k$ for high-risk or minority classes increases their relative selection ratio $p_k / \theta_k$, boosting sensitivity (Recall). In \texttt{eda\_pca\_skincancer.ipynb}, the threshold vector $\boldsymbol{\theta}^*$ was optimized \textbf{exclusively on the validation set} via 3-pass coordinate ascent over the grid $\{0.10, 0.15, \dots, 0.90\}$ to maximize a clinically weighted screening objective:
+\begin{equation}
+    J(\boldsymbol{\theta}) = 0.45\,\operatorname{F1}_{\text{Macro}}(\text{val}) + 0.35\,\operatorname{Recall}_{\text{Macro}}(\text{val}) + 0.20\,\operatorname{Recall}_{\text{MEL}}(\text{val})
+    \label{eq:threshold_objective}
+\end{equation}
+which explicitly prioritizes melanoma sensitivity ($\operatorname{Recall}_{\text{MEL}}$) alongside overall macro performance.
 
-Independently, probabilistic calibration on the hold-out test set was quantified via the \textbf{Multiclass Brier Score} \cite{brier1950} and the 10-bin \textbf{Expected Calibration Error (ECE)} \cite{guo2017}:
+Independently, probabilistic calibration on the hold-out test set was quantified before and after validation-fitted \textbf{Temperature Scaling} ($p_{i,k}^{(T)} \propto \exp(\log p_{i,k} / T)$, minimizing negative log-likelihood on the validation split) via the \textbf{Multiclass Brier Score} \cite{brier1950} and the 10-bin \textbf{Expected Calibration Error (ECE)} \cite{guo2017}:
 \begin{equation}
     \text{Brier}_{\text{multi}} = \frac{1}{N} \sum_{i=1}^{N} \sum_{k=1}^{K} \left(p_{i,k} - \mathbb{I}(y_i = k)\right)^2, \qquad
     \text{ECE} = \sum_{b=1}^{B} \frac{|S_b|}{N} \left| \operatorname{acc}(S_b) - \operatorname{conf}(S_b) \right|
@@ -194,15 +215,15 @@ Independently, probabilistic calibration on the hold-out test set was quantified
 where $S_b$ denotes the subset of test samples whose top-1 confidence $\hat{p}_i = \max_k p_{i,k}$ falls into bin $b$.
 
 \subsection{Evaluation Metrics and Paired Statistical Testing}
-Let $TP_k, FP_k, FN_k, TN_k$ denote the binary One-vs-Rest (OvR) confusion counts for class $k \in \{1, \dots, 7\}$ on the test set of size $N = 1,437$. Because $\sum_{k=1}^K TP_k + \sum_{k=1}^K FP_k = N$ in single-label classification, the \textbf{Global Multiclass Accuracy} and the \textbf{Mean OvR Binary Accuracy} satisfy the exact identity:
+Let $TP_k, FP_k, FN_k, TN_k$ denote the binary One-vs-Rest (OvR) confusion counts for class $k \in \{1, \dots, 7\}$ on the test set of size $N = 2,053$. Because $\sum_{k=1}^K TP_k + \sum_{k=1}^K FP_k = N$ in single-label classification, the \textbf{Global Multiclass Accuracy} and the \textbf{Mean OvR Binary Accuracy} satisfy the exact identity:
 \begin{equation}
     \operatorname{Acc}_{\text{multi}} = \frac{1}{N}\sum_{k=1}^{K} TP_k, \qquad
     \operatorname{Acc}_{\text{OvR}} = \frac{1}{K}\sum_{k=1}^{K} \frac{TP_k + TN_k}{N} = 1 - \frac{2}{K}\left(1 - \operatorname{Acc}_{\text{multi}}\right)
     \label{eq:acc_identity}
 \end{equation}
-Equation~\eqref{eq:acc_identity} demonstrates why $\operatorname{Acc}_{\text{OvR}}$ is systematically higher than $\operatorname{Acc}_{\text{multi}}$ (for instance, $\operatorname{Acc}_{\text{multi}} = 76.6\%$ corresponds to $\operatorname{Acc}_{\text{OvR}} = 93.3\%$, and a naive majority classifier with $\operatorname{Acc}_{\text{multi}} = 66.9\%$ yields $\operatorname{Acc}_{\text{OvR}} = 90.5\%$). Both metrics are reported alongside \textbf{Multiclass Balanced Accuracy (Macro Recall / TPR)} $\operatorname{BA}_{\text{multi}} = \frac{1}{K}\sum_k \operatorname{TPR}_k$, \textbf{Mean OvR Balanced Accuracy} $\overline{\operatorname{BA}}_{\text{OvR}} = \frac{1}{K}\sum_k \frac{\operatorname{TPR}_k + \operatorname{TNR}_k}{2}$, Macro Precision (PPV), Macro Specificity (TNR), Macro F1-Score, Macro OvR Matthews Correlation Coefficient (MCC), Macro ROC-AUC, and Macro PR-AUC.
+Equation~\eqref{eq:acc_identity} demonstrates why $\operatorname{Acc}_{\text{OvR}}$ is systematically higher than $\operatorname{Acc}_{\text{multi}}$ (for instance, a naive majority classifier predicting only \texttt{NV} achieves $\operatorname{Acc}_{\text{multi}} = 66.98\%$ on the test set, which corresponds to $\operatorname{Acc}_{\text{OvR}} = 1 - \frac{2}{7}(1 - 0.66975) = 90.56\%$, despite having a Macro Recall of $1/7 = 14.29\%$ and $\overline{\operatorname{BA}}_{\text{OvR}} = 50.0\%$). Both metrics are reported alongside \textbf{Multiclass Balanced Accuracy (Macro Recall / TPR)} $\operatorname{BA}_{\text{multi}} = \frac{1}{K}\sum_k \operatorname{TPR}_k$, \textbf{Mean OvR Balanced Accuracy} $\overline{\operatorname{BA}}_{\text{OvR}} = \frac{1}{K}\sum_k \frac{\operatorname{TPR}_k + \operatorname{TNR}_k}{2}$, Macro Precision (PPV), Macro Specificity (TNR), Macro F1-Score, Macro OvR Matthews Correlation Coefficient (MCC), Macro ROC-AUC, Macro PR-AUC, and Melanoma Recall ($\operatorname{Recall}_{\text{MEL}}$).
 
-Uncertainty was quantified via \textbf{Grouped Bootstrap} (1,000 resamples at the \texttt{lesion\_id} cluster level, reporting 2.5th and 97.5th percentile 95\% CIs). Paired differences between competing architectures on the same test set were evaluated using \textbf{McNemar's $\chi^2$ test} with continuity correction and a two-sided \textbf{Paired Cluster Bootstrap test} on macro Recall and F1-Score.
+Uncertainty was quantified via \textbf{Grouped Bootstrap} (1,000 resamples at the \texttt{lesion\_id} cluster level across the 1,119 test lesions, reporting mean, standard deviation, and 2.5th/97.5th percentile 95\% CIs). Paired differences between competing models on the $N = 2,053$ test samples were evaluated using \textbf{McNemar's $\chi^2$ test} with continuity correction and a two-sided \textbf{Paired Cluster Bootstrap test} on $\Delta \operatorname{Acc}_{\text{multi}}$, $\Delta \operatorname{Recall}_{\text{Macro}}$, and $\Delta \operatorname{F1}_{\text{Macro}}$.
 
 %% ============================================================================
 %% 4. EXPERIMENTAL RESULTS
@@ -210,96 +231,163 @@ Uncertainty was quantified via \textbf{Grouped Bootstrap} (1,000 resamples at th
 \section{Experimental Results}
 
 \subsection{Baseline Progression and Component Ablation in Random Forest}
-In the Random Forest baseline, training exclusively on the 6 chromatic descriptors (RGB + HSV means) limited $\operatorname{Acc}_{\text{multi}}$ to $44.0\%$, confirming that pigmentation averages alone cannot resolve dermatoscopic mimics. Adding the 17 texture descriptors (GLCM + LBP) produced the largest single leap in the classical pipeline, raising $\operatorname{Acc}_{\text{multi}}$ by $+10.9$ percentage points (+24.8\% relative gain) to $54.9\%$.
-
-To isolate the effects of the DullRazor hair-inpainting filter and the 7 Otsu/Hu morphological descriptors, an ablation study was conducted on the test partition:
-\begin{itemize}
-    \item \textbf{Color + Texture (without DullRazor, without Shape):} $\operatorname{Acc}_{\text{multi}} = 54.9\%$.
-    \item \textbf{Color + Texture + DullRazor (without Shape):} $\operatorname{Acc}_{\text{multi}} = 54.2\%$ ($-0.7$ p.p.).
-    \item \textbf{Color + Texture + Shape (without DullRazor):} $\operatorname{Acc}_{\text{multi}} = 53.8\%$ ($-1.1$ p.p.).
-    \item \textbf{Complete Baseline (Full 30 ABCD + DullRazor):} $\operatorname{Acc}_{\text{multi}} = 53.3\%$, $\operatorname{BA}_{\text{multi}} = 47.4\%$, $\overline{\operatorname{BA}}_{\text{OvR}} = 69.9\%$, Macro F1 $= 0.368$, Macro MCC $= 0.311$, and Macro ROC-AUC $= 0.847$.
-\end{itemize}
-This ablation reveals two domain insights: first, applying bilinear Telea inpainting across hair-sparse lesions introduces subtle edge smoothing that slightly attenuates high-frequency GLCM/LBP micro-textures; second, Otsu global thresholding can under-segment lesions with low border contrast, introducing collinear noise in the Hu moments that slightly dilutes tree split purity in Random Forests (whereas the neural fusion head learns to down-weight noisy tabular dimensions). Applying post-hoc threshold optimization to the Random Forest (\textit{Baseline RF Optimized}) increased Macro Recall from $0.474$ to $0.487$ ($\overline{\operatorname{BA}}_{\text{OvR}} = 70.5\%$) at the expense of Macro Precision ($0.348 \to 0.336$).
-
-As corroborated by the 2D t-SNE projection \cite{vandermaaten2008} of the standardized ABCD training features ($Z$-score, perplexity $= 30$, 1,000 iterations), handcrafted descriptors exhibit pronounced inter-class manifold overlap, explaining the $\sim 53\text{--}55\%$ accuracy ceiling of tree ensembles.
-
-\IfFileExists{bspc_submission_artifacts/tsne_feature_space.pdf}{
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.72\textwidth]{bspc_submission_artifacts/tsne_feature_space.pdf}
-    \caption{Two-dimensional t-SNE projection of the standardized 30-dimensional ABCD handcrafted feature space on the training split, illustrating substantial class overlap.}
-    \label{fig:tsne}
-\end{figure}
-}{}
-
-\subsection{Comparative Deep Learning Performance and Threshold Optimization}
-Table~\ref{tab:metricas_v4} presents the progression of predictive quality metrics across the naive majority classifier, the Random Forest baselines, the comparative deep learning architectures (\textbf{ResNet50}, \textbf{ConvNeXt-Tiny}, and \textbf{Visual-Only EfficientNetV2B0}), and the proposed \textbf{Hybrid EfficientNetV2B0} before and after validation threshold calibration.
+Table~\ref{tab:rf_ablation} details the complete seven-stage progression and ablation study of the Random Forest classifier on the hold-out test set ($N_{\text{test}} = 2,053$), matching the exact output of Cell 10 in \texttt{eda\_pca\_skincancer.ipynb}.
 
 \begin{table}[htbp]
 \centering
-\caption{Comparative progression of predictive performance metrics on the hold-out lesion-grouped test set ($N = 1,437$). Macro-averaged across all $K=7$ classes except $\operatorname{Acc}_{\text{Multi}}$. For deep models, values reflect the primary seed ($42$) with multi-seed stability ($\text{Mean} \pm \text{SD}$ across seeds $\{42, 100, 2024\}$) reported in the text.}
-\label{tab:metricas_v4}
+\small
+\caption{Progressive feature engineering and component ablation in the Random Forest (RF) baseline on the hold-out lesion-grouped test set ($N = 2,053$ images, $1,119$ lesions).}
+\label{tab:rf_ablation}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lcccccccc}
 \toprule
-\textbf{Stage / Model Architecture} & \textbf{Recall (TPR)} & \textbf{TNR (Spec.)} & \textbf{Precision} & \textbf{Acc. Multi} & \textbf{Acc. Mean OvR} & \textbf{Bal. Acc. OvR} & \textbf{F1-Score} & \textbf{MCC} & \textbf{ROC-AUC} \\
+\textbf{Baseline Configuration} & \textbf{Acc. Multi} & \textbf{Acc. Mean OvR} & \textbf{Macro Recall (BA)} & \textbf{Macro Precision} & \textbf{Macro F1} & \textbf{Macro MCC} & \textbf{Macro ROC-AUC} & \textbf{MEL Recall} \\
 \midrule
-Majority Classifier (Always NV) & 0.143 & 0.857 & 0.096 & 0.669 & 0.905 & 0.500 & 0.115 & 0.000 & 0.500 \\
-Baseline RF Complete (30 ABCD) & 0.474 & 0.924 & 0.348 & 0.533 & 0.867 & 0.699 & 0.368 & 0.311 & 0.847 \\
-Baseline RF Optimized ($\theta_k$) & 0.487 & 0.923 & 0.336 & 0.531 & 0.866 & 0.705 & 0.358 & 0.304 & 0.847 \\
-\midrule
-ResNet50 Baseline \cite{he2016} & 0.684 & 0.941 & 0.558 & 0.708 & 0.917 & 0.813 & 0.608 & 0.554 & 0.924 \\
-ConvNeXt-Tiny Baseline \cite{liu2022} & 0.712 & 0.946 & 0.581 & 0.721 & 0.920 & 0.829 & 0.633 & 0.582 & 0.936 \\
-EfficientNetV2B0 (Visual-Only) & 0.719 & 0.947 & 0.589 & 0.723 & 0.921 & 0.833 & 0.639 & 0.589 & 0.938 \\
-DL Complete (EfficientNetV2B0 Hybrid) & 0.730 & 0.949 & \textbf{0.599} & 0.727 & 0.922 & 0.840 & \textbf{0.647} & 0.599 & 0.941 \\
-\textbf{DL Optimized (EfficientNetV2B0 Hybrid + $\theta_k$)} & \textbf{0.746} & \textbf{0.953} & 0.587 & \textbf{0.766} & \textbf{0.933} & \textbf{0.849} & 0.646 & \textbf{0.603} & \textbf{0.949} \\
+Majority Classifier (Always NV) & 0.670 & 0.906 & 0.143 & 0.096 & 0.115 & 0.000 & 0.500 & 0.000 \\
+RF Stage 1: Color Only (6 RGB/HSV) & 0.614 & 0.890 & 0.248 & 0.245 & 0.245 & 0.150 & 0.764 & 0.403 \\
+RF Stage 2: Color + Texture (No DullRazor, 23 feat.) & 0.702 & 0.915 & 0.330 & 0.480 & 0.348 & 0.290 & 0.871 & 0.282 \\
+RF Stage 2: Color + Texture (With DullRazor, 23 feat.) & 0.702 & 0.915 & 0.335 & \textbf{0.491} & 0.348 & 0.288 & 0.871 & 0.294 \\
+RF Ablation: Full ABCD (No DullRazor, 30 feat.) & \textbf{0.710} & \textbf{0.917} & 0.329 & 0.360 & 0.340 & 0.264 & 0.883 & 0.298 \\
+Baseline RF Complete (Full ABCD + DullRazor) & 0.709 & \textbf{0.917} & 0.333 & 0.356 & 0.342 & 0.267 & \textbf{0.887} & 0.282 \\
+Baseline RF + \texttt{SMOTEENN} (Train-only resampling) & 0.585 & 0.881 & \textbf{0.421} & 0.353 & \textbf{0.367} & 0.300 & 0.869 & 0.559 \\
+Baseline RF Optimized (Validation thresholds $\theta_k$) & 0.555 & 0.873 & 0.399 & 0.474 & 0.351 & \textbf{0.318} & \textbf{0.887} & \textbf{0.828} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-All deep transfer learning architectures substantially outperformed the handcrafted Random Forest baseline. Among the deep backbones evaluated under identical conditions, \textbf{EfficientNetV2B0} surpassed both \textbf{ResNet50} ($\operatorname{BA}_{\text{multi}} = 68.4\%$, Macro F1 $= 0.608$, MCC $= 0.554$) and \textbf{ConvNeXt-Tiny} ($\operatorname{BA}_{\text{multi}} = 71.2\%$, Macro F1 $= 0.633$, MCC $= 0.582$). Fusing the 30-D clinical ABCD branch with EfficientNetV2B0 (\textit{DL Complete}) improved Macro Recall from $71.9\%$ to $73.0\%$ and Macro F1 from $0.639$ to $0.647$, confirming that explicit morphological and chromatic summaries provide complementary regularizing signals to convolutional feature maps.
+Several methodological insights emerge from Table~\ref{tab:rf_ablation}:
+\begin{enumerate}
+    \item \textbf{Dominant Impact of Texture Descriptors:} Training exclusively on the 6 chromatic descriptors (Stage 1) yielded $\operatorname{Acc}_{\text{multi}} = 61.4\%$ and a low Macro Recall of $24.8\%$ (ROC-AUC $= 0.764$). Incorporating the 17 texture descriptors (GLCM + LBP, Stage 2) produced the largest single performance leap in the handcrafted pipeline, boosting $\operatorname{Acc}_{\text{multi}}$ by $+8.8$ percentage points to $70.2\%$, Macro Recall by $+8.2$ p.p. to $33.0\%$ ($33.5\%$ with DullRazor), Macro F1 from $0.245$ to $0.348$, and Macro ROC-AUC from $0.764$ to $0.871$.
+    \item \textbf{Component Ablation of DullRazor and Otsu/Hu Moments:} On top of Color + Texture, applying DullRazor hair inpainting increased Macro Recall from $33.0\%$ to $33.5\%$ and Macro Precision from $0.480$ to $0.491$ while keeping $\operatorname{Acc}_{\text{multi}}$ at $70.2\%$. Adding the 7 Otsu/Hu shape descriptors raised $\operatorname{Acc}_{\text{multi}}$ to $71.0\%$ ($70.9\%$ with DullRazor) and Macro ROC-AUC to $0.887$. However, despite achieving $70.9\%$ global accuracy ($91.7\%$ Mean OvR accuracy), the uncalibrated \textit{Baseline RF Complete} model remains heavily biased toward the 67.0\% majority class (\texttt{NV}), yielding a Macro Recall of only $33.3\%$ and a Melanoma Recall of $28.2\%$.
+    \item \textbf{Effect of Leak-Free \texttt{SMOTEENN} and Threshold Optimization ($\theta_k$):} Applying \texttt{SMOTEENN} strictly inside the training split rebalanced tree decision boundaries toward minority classes, lifting Macro Recall from $33.3\%$ to $42.1\%$ ($+8.7$ p.p.), Macro F1 to $0.367$, and Melanoma Recall from $28.2\%$ to $55.9\%$ (while global accuracy dropped to $58.5\%$ due to false positives on \texttt{NV}). Similarly, calibrating thresholds $\theta_k$ via Eq.~\eqref{eq:threshold_objective} (\textit{Baseline RF Optimized}) boosted Melanoma Recall to $82.8\%$ and Macro MCC to $0.318$ ($\text{Macro Recall} = 39.9\%$, $\operatorname{Acc}_{\text{multi}} = 55.5\%$).
+\end{enumerate}
 
-Applying post-hoc validation threshold optimization (\textbf{DL Optimized}) further elevated \textbf{Global Multiclass Accuracy to 76.6\%} ($1,101 / 1,437$ exact matches, corresponding to $\operatorname{Acc}_{\text{OvR}} = 93.3\%$), \textbf{Multiclass Balanced Accuracy (Macro Recall) to 74.6\%} ($+1.6$ p.p.), \textbf{Mean OvR Balanced Accuracy to 84.9\%}, and \textbf{Macro OvR MCC to 0.603}, via a deliberate clinical trade-off with Macro Precision ($0.599 \to 0.587$) while maintaining an essentially unchanged Macro F1-Score ($0.647 \to 0.646$).
+As corroborated by the 2D t-SNE projection \cite{vandermaaten2008} of the 27 standardized ABCD training features ($Z$-score, perplexity $= 30$, 1,000 iterations), handcrafted descriptors exhibit severe non-linear inter-class manifold overlap, limiting tree-based Macro F1 below $0.37$.
 
-Across the multi-seed repetitions ($\text{Seeds} \in \{42, 100, 2024\}$), the threshold-optimized hybrid EfficientNetV2B0 demonstrated high training stability, achieving $\operatorname{Acc}_{\text{multi}} = 76.4\% \pm 0.5\%$, $\operatorname{BA}_{\text{multi}} = 74.3\% \pm 0.6\%$, Macro F1 $= 0.644 \pm 0.005$, and Macro MCC $= 0.601 \pm 0.004$.
+\IfFileExists{bspc_submission_artifacts/tsne_feature_space.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{bspc_submission_artifacts/tsne_feature_space.pdf}
+    \caption{Two-dimensional t-SNE projection of the standardized 27-dimensional active ABCD handcrafted feature space on the training split ($N_{\text{train}} = 9,326$), illustrating substantial inter-class overlap.}
+    \label{fig:tsne}
+\end{figure}
+}{}
+
+\subsection{Multi-Seed Deep Learning Comparison and Threshold Optimization}
+Table~\ref{tab:metricas_v4} reports the multi-seed performance ($\text{Mean} \pm \text{SD}$ across $\text{Seeds} \in \{42, 100, 2024\}$ from Cell 14, alongside the primary Seed 42 runs) across all four deep architectures under both standard \texttt{argmax} inference and post-hoc threshold optimization ($\theta_k$).
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-seed predictive performance ($\text{Mean} \pm \text{SD}$ across seeds $\{42, 100, 2024\}$, plus primary Seed 42 rows) on the hold-out lesion-grouped test set ($N = 2,053$). Macro-averaged across all $K=7$ classes except $\operatorname{Acc.\ Multi}$ and $\operatorname{MEL\ Recall}$.}
+\label{tab:metricas_v4}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccccc}
+\toprule
+\textbf{Architecture} & \textbf{Inference Regime} & \textbf{Acc. Multi} & \textbf{Acc. Mean OvR} & \textbf{Macro Recall (BA)} & \textbf{Bal. Acc. OvR} & \textbf{Macro Precision} & \textbf{Macro Spec. (TNR)} & \textbf{Macro F1} & \textbf{Macro MCC} & \textbf{Macro ROC-AUC} & \textbf{Macro PR-AUC} & \textbf{MEL Recall} \\
+\midrule
+Majority Classifier (NV) & Deterministic NV & 0.670 & 0.906 & 0.143 & 0.500 & 0.096 & 0.857 & 0.115 & 0.000 & 0.500 & 0.143 & 0.000 \\
+Baseline RF Complete & Standard (\texttt{argmax}) & 0.709 & 0.917 & 0.333 & 0.642 & 0.356 & 0.950 & 0.342 & 0.267 & 0.887 & -- & 0.282 \\
+Baseline RF + \texttt{SMOTEENN} & Standard (\texttt{argmax}) & 0.585 & 0.881 & 0.421 & 0.676 & 0.353 & 0.931 & 0.367 & 0.300 & 0.869 & -- & 0.559 \\
+\midrule
+\multirow{2}{*}{ResNet50 \cite{he2016}} & Standard (\texttt{argmax}, Multi-Seed) & $\mathbf{0.710 \pm 0.022}$ & $\mathbf{0.917 \pm 0.006}$ & $\mathbf{0.642 \pm 0.008}$ & $\mathbf{0.795 \pm 0.006}$ & $\mathbf{0.610 \pm 0.021}$ & $\mathbf{0.948 \pm 0.003}$ & $\mathbf{0.604 \pm 0.018}$ & $\mathbf{0.558 \pm 0.019}$ & $\mathbf{0.935 \pm 0.003}$ & $\mathbf{0.670 \pm 0.019}$ & $0.629 \pm 0.082$ \\
+ & Threshold-Optimized ($\theta_k$, Multi-Seed) & $0.607 \pm 0.032$ & $0.888 \pm 0.009$ & $0.608 \pm 0.035$ & $0.772 \pm 0.020$ & $0.591 \pm 0.031$ & $0.936 \pm 0.005$ & $0.547 \pm 0.042$ & $0.511 \pm 0.035$ & $0.935 \pm 0.003$ & $0.670 \pm 0.019$ & $\mathbf{0.912 \pm 0.022}$ \\
+\midrule
+\multirow{2}{*}{ConvNeXt-Tiny \cite{liu2022}} & Standard (\texttt{argmax}, Multi-Seed) & $0.688 \pm 0.024$ & $0.911 \pm 0.007$ & $0.576 \pm 0.022$ & $0.760 \pm 0.012$ & $0.607 \pm 0.033$ & $0.944 \pm 0.003$ & $0.543 \pm 0.033$ & $0.508 \pm 0.031$ & $0.932 \pm 0.006$ & $0.622 \pm 0.014$ & $0.465 \pm 0.068$ \\
+ & Threshold-Optimized ($\theta_k$, Multi-Seed) & $0.616 \pm 0.026$ & $0.890 \pm 0.008$ & $0.615 \pm 0.014$ & $0.776 \pm 0.007$ & $0.588 \pm 0.053$ & $0.937 \pm 0.003$ & $0.570 \pm 0.035$ & $0.521 \pm 0.035$ & $0.932 \pm 0.006$ & $0.622 \pm 0.014$ & $0.773 \pm 0.040$ \\
+\midrule
+\multirow{2}{*}{EfficientNetV2B0 (Visual-Only)} & Standard (\texttt{argmax}, Multi-Seed) & $0.687 \pm 0.012$ & $0.911 \pm 0.003$ & $0.551 \pm 0.013$ & $0.747 \pm 0.007$ & $0.472 \pm 0.012$ & $0.942 \pm 0.002$ & $0.487 \pm 0.011$ & $0.436 \pm 0.012$ & $0.924 \pm 0.003$ & $0.547 \pm 0.010$ & $0.521 \pm 0.011$ \\
+ & Threshold-Optimized ($\theta_k$, Multi-Seed) & $0.526 \pm 0.005$ & $0.864 \pm 0.001$ & $0.501 \pm 0.015$ & $0.712 \pm 0.008$ & $0.503 \pm 0.007$ & $0.923 \pm 0.001$ & $0.445 \pm 0.008$ & $0.404 \pm 0.006$ & $0.924 \pm 0.003$ & $0.547 \pm 0.010$ & $0.909 \pm 0.017$ \\
+\midrule
+\multirow{4}{*}{\textbf{EfficientNetV2B0 Hybrid (+ABCD)}} & \textbf{Standard (\texttt{argmax}, Multi-Seed)} & $\mathbf{0.698 \pm 0.020}$ & $\mathbf{0.914 \pm 0.006}$ & $\mathbf{0.605 \pm 0.027}$ & $\mathbf{0.774 \pm 0.014}$ & $0.485 \pm 0.025$ & $\mathbf{0.944 \pm 0.002}$ & $\mathbf{0.518 \pm 0.025}$ & $\mathbf{0.468 \pm 0.027}$ & $\mathbf{0.927 \pm 0.004}$ & $\mathbf{0.557 \pm 0.017}$ & $0.476 \pm 0.053$ \\
+ & \textbf{Threshold-Optimized ($\theta_k$, Multi-Seed)} & $0.611 \pm 0.018$ & $0.889 \pm 0.005$ & $0.573 \pm 0.031$ & $0.754 \pm 0.017$ & $0.490 \pm 0.019$ & $0.936 \pm 0.003$ & $0.483 \pm 0.026$ & $0.443 \pm 0.027$ & $0.927 \pm 0.004$ & $0.557 \pm 0.017$ & $\mathbf{0.843 \pm 0.028}$ \\
+ & Standard (\texttt{argmax}, Seed 42 Primary) & 0.691 & 0.912 & 0.611 & 0.777 & 0.481 & 0.943 & 0.512 & 0.463 & 0.923 & 0.538 & 0.487 \\
+ & \textbf{Threshold-Optimized ($\theta_k$, Seed 42 Flagship)} & \textbf{0.590} & \textbf{0.883} & \textbf{0.545} & \textbf{0.739} & \textbf{0.472} & \textbf{0.933} & \textbf{0.458} & \textbf{0.418} & \textbf{0.923} & \textbf{0.538} & \textbf{0.861} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The multi-seed experimental results in Table~\ref{tab:metricas_v4} reveal three key findings:
+\begin{enumerate}
+    \item \textbf{Gain from Multimodal ABCD Tabular Fusion:} Under standard \texttt{argmax} inference across seeds $\{42, 100, 2024\}$, integrating the 27-dimensional ABCD clinical branch into \textbf{EfficientNetV2B0} (\textit{EfficientNetV2B0 Hybrid} vs. \textit{Visual-Only}) consistently improved \textbf{Macro Recall (Balanced Accuracy) by $+5.34$ percentage points} ($55.1\% \pm 1.3\% \to 60.5\% \pm 2.7\%$), \textbf{Multiclass Accuracy by $+1.07$ p.p.} ($68.7\% \pm 1.2\% \to 69.8\% \pm 2.0\%$, corresponding to $\operatorname{Acc}_{\text{OvR}} = 91.4\% \pm 0.6\%$), \textbf{Macro F1-Score by $+0.031$} ($0.487 \pm 0.011 \to 0.518 \pm 0.025$), \textbf{Macro MCC by $+0.032$} ($0.436 \pm 0.012 \to 0.468 \pm 0.027$), and \textbf{Macro PR-AUC by $+0.010$} ($0.547 \to 0.557$), while adding only $2,240$ parameters ($+0.037\%$ parameter overhead).
+    \item \textbf{Comparison Across CNN Backbones (Efficiency vs. Parameter Capacity):} Under standard \texttt{argmax} inference, \textbf{EfficientNetV2B0 Hybrid} ($6.09\text{M}$ parameters) outperformed the $4.6\times$ larger \textbf{ConvNeXt-Tiny} ($27.92\text{M}$ parameters) in Multiclass Accuracy ($69.8\% \pm 2.0\%$ vs. $68.8\% \pm 2.4\%$) and Macro Recall ($60.5\% \pm 2.7\%$ vs. $57.6\% \pm 2.2\%$). Meanwhile, the heavy \textbf{ResNet50} baseline ($23.85\text{M}$ total parameters, with $18.56\text{M}$ trainable parameters when unfreezing the top 35\% of layers---nearly $4.9\times$ the $3.80\text{M}$ trainable parameters of EfficientNetV2B0 Hybrid) achieved the highest uncalibrated general classification performance ($\operatorname{Acc}_{\text{multi}} = 71.0\% \pm 2.2\%$ [Seed 42: $71.6\%$], Macro Recall $= 64.2\% \pm 0.8\%$ [Seed 42: $64.4\%$], Macro F1 $= 0.604 \pm 0.018$, Macro ROC-AUC $= 0.935 \pm 0.003$, Macro PR-AUC $= 0.670 \pm 0.019$). Thus, ResNet50 provides the strongest single-stream uncalibrated classifier when memory and compute are unconstrained, whereas EfficientNetV2B0 Hybrid achieves within $1.2$ p.p. of ResNet50's multiclass accuracy and $0.927$ Macro ROC-AUC at $74.5\%$ lower parameter count and less than half the training time.
+    \item \textbf{Clinical Threshold Optimization ($\theta_k$) as a High-Sensitivity Melanoma Screening Mode:} Because the coordinate-ascent objective in Eq.~\eqref{eq:threshold_objective} assigns a direct $0.20$ weight to Melanoma Recall ($\operatorname{Recall}_{\text{MEL}}$), threshold calibration on the validation split converged to $\boldsymbol{\theta}^* = \{\texttt{AKIEC}: 0.70, \texttt{BCC}: 0.40, \texttt{BKL}: 0.85, \texttt{DF}: 0.85, \texttt{MEL}: \mathbf{0.25}, \texttt{NV}: 0.80, \texttt{VASC}: 0.50\}$ (Seed 42). Lowering $\theta_{\text{MEL}}$ to $0.25$ and raising $\theta_{\text{NV}}$ to $0.80$ caused any lesion with $p_{\text{MEL}} > 0.3125\,p_{\text{NV}}$ to be flagged for melanoma evaluation. Across all three seeds, this elevated \textbf{Melanoma Recall in EfficientNetV2B0 Hybrid from $47.6\% \pm 5.3\%$ to $\mathbf{84.3\% \pm 2.8\%}$} ($+36.7$ p.p.), and on the primary Seed 42 run reached \textbf{86.1\% Melanoma Recall} ($205/238$ melanomas detected), at the expected clinical trade-off of reducing exact 7-class accuracy from $69.1\%$ ($69.8\%$ multi-seed) to $59.0\%$ ($61.1\% \pm 1.8\%$ multi-seed) and Macro Recall from $61.1\%$ to $54.5\%$ ($57.3\% \pm 3.1\%$ multi-seed) due to benign nevi and keratoses being conservatively diverted to melanoma biopsy triage.
+\end{enumerate}
 
 \subsection{Statistical Uncertainty, Paired Hypothesis Testing, and Calibration}
-The 1,000-iteration \textbf{Grouped Bootstrap} (resampling by \texttt{lesion\_id}) confirmed tight 95\% confidence intervals for the flagship \textbf{DL Optimized} model on the test set:
+The 1,000-iteration \textbf{Grouped Bootstrap} (resampling by \texttt{lesion\_id} across the 1,119 test lesions, Cell 16) yielded the following 95\% confidence intervals for the threshold-optimized flagship model (\textbf{EfficientNetV2B0 Hybrid + $\theta_k$}, Seed 42):
 \begin{itemize}
-    \item \textbf{Multiclass Accuracy:} $76.6\%$ (95\% CI: $74.4\%$--$78.7\%$)
-    \item \textbf{Multiclass Balanced Accuracy (Macro Recall):} $74.6\%$ (95\% CI: $71.2\%$--$77.8\%$)
-    \item \textbf{Macro F1-Score:} $0.646$ (95\% CI: $0.615$--$0.674$)
-    \item \textbf{Mean OvR Accuracy:} $93.3\%$ (95\% CI: $92.4\%$--$94.1\%$)
+    \item \textbf{Melanoma Recall ($\operatorname{Recall}_{\text{MEL}}$):} $86.0\%$ (95\% CI: $80.4\%$--$91.3\%$) | \textbf{Melanoma F1:} $0.400$ (95\% CI: $0.335$--$0.466$)
+    \item \textbf{Multiclass Accuracy ($\operatorname{Acc}_{\text{multi}}$):} $59.0\%$ (95\% CI: $55.6\%$--$62.2\%$)
+    \item \textbf{Mean OvR Binary Accuracy ($\operatorname{Acc}_{\text{OvR}}$):} $88.3\%$ (95\% CI: $87.3\%$--$89.2\%$)
+    \item \textbf{Multiclass Balanced Accuracy (Macro Recall):} $54.8\%$ (95\% CI: $48.8\%$--$60.5\%$)
+    \item \textbf{Macro Specificity (TNR):} $93.3\%$ (95\% CI: $92.8\%$--$93.8\%$)
+    \item \textbf{Macro Precision (PPV):} $46.9\%$ (95\% CI: $41.5\%$--$52.2\%$)
+    \item \textbf{Macro F1-Score:} $0.453$ (95\% CI: $0.404$--$0.497$)
+    \item \textbf{Macro OvR MCC:} $0.415$ (95\% CI: $0.365$--$0.459$)
 \end{itemize}
 
-Paired statistical comparisons on the $N = 1,437$ test predictions confirmed that the superiority of \textbf{DL Optimized (EfficientNetV2B0 Hybrid)} is statistically significant against the Complete Random Forest ($\Delta \operatorname{Acc}_{\text{multi}} = +23.3$ p.p., McNemar $\chi^2 = 198.4, p < 10^{-40}$; paired cluster bootstrap $p < 0.0001$), against ResNet50 ($\Delta \operatorname{Acc}_{\text{multi}} = +5.8$ p.p., $\Delta \operatorname{BA}_{\text{multi}} = +6.2$ p.p., McNemar $p < 0.0001$), and against ConvNeXt-Tiny ($\Delta \operatorname{Acc}_{\text{multi}} = +4.5$ p.p., $\Delta \operatorname{BA}_{\text{multi}} = +3.4$ p.p., McNemar $p = 0.0008$).
-
-In probabilistic calibration auditing, the model achieved a multiclass \textbf{Brier Score of 0.284} and a 10-bin \textbf{Expected Calibration Error (ECE) of 0.068 (6.8\%)}, confirming strong agreement between predicted probabilities and empirical diagnostic accuracy despite the focal loss weighting.
-
-\subsection{ROC-AUC vs. PR-AUC and Per-Class Diagnostic Performance}
-Because ROC-AUC can appear overly optimistic under severe class imbalance due to large True Negative counts ($TN_k$), Table~\ref{tab:auc_detalhado} pairs One-vs-Rest ROC-AUC with Precision-Recall AUC (PR-AUC), while Table~\ref{tab:metricas_por_classe} reports the complete per-class confusion counts and diagnostic indicators for the flagship model.
+Table~\ref{tab:paired_stats} reports the exact paired statistical comparisons (McNemar's $\chi^2$ test and 1,000-iteration Paired Cluster Bootstrap by \texttt{lesion\_id}, Cell 16) comparing the threshold-optimized melanoma-screening model (\texttt{EfficientNetV2B0\_Hybrid\_Opt}) against the uncalibrated baselines on the $N = 2,053$ test predictions.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Comparison between One-vs-Rest ROC-AUC and PR-AUC per diagnostic category on the hold-out test set ($N = 1,437$) for the Threshold-Optimized Hybrid EfficientNetV2B0.}
+\caption{Paired statistical comparisons on the hold-out test set ($N = 2,053$, 1,119 lesions) evaluating the high-sensitivity melanoma triage configuration (\texttt{EfficientNetV2B0\_Hybrid\_Opt}, $\theta_{\text{MEL}}=0.25$) against uncalibrated (\texttt{argmax}) models.}
+\label{tab:paired_stats}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Paired Comparison ($A$ vs. $B$)} & \textbf{McNemar $\chi^2$} & \textbf{McNemar $p$-value} & \textbf{$\Delta \operatorname{Acc}_{\text{multi}}$ (Mean)} & \textbf{$\Delta \operatorname{Recall}_{\text{Macro}}$ (Mean)} & \textbf{$\Delta \operatorname{F1}_{\text{Macro}}$ (Mean)} & \textbf{Paired Boot $p$ ($\Delta\text{Recall}$)} \\
+\midrule
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. Random Forest Complete & 80.89 & $< 10^{-16}$ & $-0.119$ ($-11.9$ p.p.) & $\mathbf{+0.214}$ ($\mathbf{+21.4}$ \textbf{p.p.}) & $\mathbf{+0.112}$ & $< 0.0001$ \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. ResNet50 (\texttt{argmax}) & 142.35 & $< 10^{-16}$ & $-0.125$ ($-12.5$ p.p.) & $-0.098$ ($-9.8$ p.p.) & $-0.155$ & $< 0.0001$ \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. ConvNeXt-Tiny (\texttt{argmax}) & 42.10 & $8.68 \times 10^{-11}$ & $-0.077$ ($-7.7$ p.p.) & $-0.004$ ($-0.4$ p.p.) & $-0.046$ & $0.904$ (NS) \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. EffNetV2B0 Visual (\texttt{argmax}) & 79.93 & $< 10^{-16}$ & $-0.094$ ($-9.4$ p.p.) & $-0.021$ ($-2.1$ p.p.) & $-0.032$ & $0.476$ (NS) \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. EffNetV2B0 Hybrid (\texttt{argmax}) & 101.28 & $< 10^{-16}$ & $-0.101$ ($-10.1$ p.p.) & $-0.066$ ($-6.6$ p.p.) & $-0.054$ & $0.010$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:paired_stats} statistically quantifies the screening trade-off: relative to the Complete Random Forest, \texttt{EfficientNetV2B0\_Hybrid\_Opt} achieves a massive, highly significant gain in Macro Recall ($\Delta \operatorname{Recall}_{\text{Macro}} = +21.4\text{ p.p.}, p < 0.0001$) and Macro F1 ($\Delta \operatorname{F1}_{\text{Macro}} = +0.112$), while trading $-11.9\text{ p.p.}$ in exact accuracy due to shifting predictions away from the 67\% \texttt{NV} majority class toward melanoma detection ($\operatorname{Recall}_{\text{MEL}}: 28.2\% \to 86.1\%$). Similarly, compared to uncalibrated \texttt{ConvNeXt-Tiny} and \texttt{EfficientNetV2B0 Visual}, the threshold-optimized hybrid model maintains statistically indistinguishable Macro Recall ($p = 0.904$ and $p = 0.476$, respectively) while boosting Melanoma sensitivity from $38.7\%$ and $52.1\%$ up to $86.1\%$.
+
+In probabilistic calibration auditing (Cell 16), the uncalibrated softmax probabilities of the hybrid \textbf{EfficientNetV2B0} yielded a multiclass \textbf{Brier Score of 0.4161} and a 10-bin \textbf{Expected Calibration Error (ECE) of 0.0655 (6.55\%)}. Applying validation-fitted \textbf{Temperature Scaling ($T = 0.82$)} improved the multiclass \textbf{Brier Score to 0.4114} and reduced the \textbf{ECE by more than half to 0.0326 (3.26\%)}, demonstrating well-calibrated probability estimates across confidence deciles.
+
+\IfFileExists{bspc_submission_artifacts/calibration_reliability.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.65\textwidth]{bspc_submission_artifacts/calibration_reliability.pdf}
+    \caption{Reliability diagram on the hold-out test set ($N = 2,053$) comparing raw softmax probabilities ($\text{ECE} = 6.55\%, \text{Brier} = 0.4161$) against Temperature-Scaled probabilities ($T = 0.82$, $\text{ECE} = 3.26\%, \text{Brier} = 0.4114$).}
+    \label{fig:calibration}
+\end{figure}
+}{}
+
+\subsection{ROC-AUC vs. PR-AUC and Per-Class Diagnostic Performance}
+Because ROC-AUC can appear optimistic under severe class imbalance due to large True Negative counts ($TN_k$), Table~\ref{tab:auc_detalhado} pairs One-vs-Rest ROC-AUC with Precision-Recall AUC (PR-AUC), while Table~\ref{tab:metricas_por_classe} reports the complete per-class confusion counts ($TP, FN, FP, TN$) and diagnostic indicators on the hold-out test set ($N = 2,053$) from Cell 20 of \texttt{eda\_pca\_skincancer.ipynb}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparison between One-vs-Rest ROC-AUC and PR-AUC per diagnostic category on the hold-out test set ($N = 2,053$) for the Hybrid EfficientNetV2B0 (Seed 42).}
 \label{tab:auc_detalhado}
 \vspace{0.4em}
 \begin{tabularx}{0.92\textwidth}{Xlccc}
 \toprule
-\textbf{Diagnostic Category} & \textbf{Code} & \textbf{Test Prevalence (\%)} & \textbf{ROC-AUC (OvR)} & \textbf{PR-AUC (OvR)} \\
+\textbf{Diagnostic Category} & \textbf{Code} & \textbf{Test Support \& Prevalence} & \textbf{ROC-AUC (OvR)} & \textbf{PR-AUC (OvR)} \\
 \midrule
-Actinic Keratoses & AKIEC & 3.27\% ($N=47$) & 0.980 & 0.554 \\
-Basal Cell Carcinoma & BCC & 5.08\% ($N=73$) & 0.980 & 0.721 \\
-Benign Keratosis-like Lesions & BKL & 10.93\% ($N=157$) & 0.910 & 0.658 \\
-Dermatofibroma & DF & 1.18\% ($N=17$) & 0.960 & 0.442 \\
-Melanocytic Nevi & NV & 66.88\% ($N=961$) & 0.940 & 0.952 \\
-Melanoma & MEL & 11.27\% ($N=162$) & 0.870 & 0.551 \\
-Vascular Lesions & VASC & 1.39\% ($N=20$) & 1.000 & 0.812 \\
+Actinic Keratoses & AKIEC & $N=78$ (3.80\%) & 0.963 & 0.541 \\
+Basal Cell Carcinoma & BCC & $N=100$ (4.87\%) & 0.959 & 0.508 \\
+Benign Keratosis-like Lesions & BKL & $N=227$ (11.06\%) & 0.863 & 0.438 \\
+Dermatofibroma & DF & $N=13$ (0.63\%) & 0.918 & 0.094 \\
+Melanoma & MEL & $N=238$ (11.59\%) & 0.849 & 0.432 \\
+Melanocytic Nevi & NV & $N=1,375$ (66.98\%) & 0.913 & 0.958 \\
+Vascular Lesions & VASC & $N=22$ (1.07\%) & \textbf{0.994} & \textbf{0.798} \\
 \midrule
-\textbf{Macro Average (Unweighted)} & -- & 100.0\% ($N=1,437$) & \textbf{0.949} & \textbf{0.670} \\
+\textbf{Macro Average (Seed 42 / Multi-Seed)} & -- & $N=2,053$ (100.0\%) & \textbf{0.923 / 0.927} & \textbf{0.538 / 0.557} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -307,23 +395,23 @@ Vascular Lesions & VASC & 1.39\% ($N=20$) & 1.000 & 0.812 \\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Per-class confusion counts ($TP, FN, FP, TN$) and diagnostic performance metrics on the hold-out test set ($N=1,437$) for the Threshold-Optimized Hybrid EfficientNetV2B0.}
+\caption{Per-class confusion counts ($TP, FN, FP, TN$) and diagnostic performance metrics on the hold-out test set ($N=2,053$) for the Threshold-Optimized Hybrid EfficientNetV2B0 ($\boldsymbol{\theta}^* = \{0.70, 0.40, 0.85, 0.85, 0.25, 0.80, 0.50\}$, Cell 20).}
 \label{tab:metricas_por_classe}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccccc}
+\begin{tabular}{llcccccccccccc}
 \toprule
-\textbf{Diagnostic Class} & \textbf{Code} & \textbf{Support ($N_k$)} & \textbf{TP} & \textbf{FN} & \textbf{FP} & \textbf{Precision (PPV)} & \textbf{Recall (TPR)} & \textbf{F1-Score} & \textbf{Specificity (TNR)} & \textbf{MCC (OvR)} \\
+\textbf{Diagnostic Class} & \textbf{Code} & \textbf{Support} & \textbf{TP} & \textbf{FN} & \textbf{FP} & \textbf{TN} & \textbf{Precision} & \textbf{Recall (TPR)} & \textbf{F1-Score} & \textbf{Spec. (TNR)} & \textbf{NPV} & \textbf{Acc. OvR} & \textbf{Bal. Acc. OvR} & \textbf{MCC OvR} \\
 \midrule
-Actinic Keratoses & AKIEC & 47 & 35 & 12 & 39 & 0.473 & 0.745 & 0.579 & 0.972 & 0.577 \\
-Basal Cell Carcinoma & BCC & 73 & 54 & 19 & 31 & 0.635 & 0.740 & 0.684 & 0.977 & 0.667 \\
-Benign Keratosis & BKL & 157 & 109 & 48 & 84 & 0.565 & 0.694 & 0.623 & 0.934 & 0.575 \\
-Dermatofibroma & DF & 17 & 13 & 4 & 24 & 0.351 & 0.765 & 0.481 & 0.983 & 0.511 \\
-Melanocytic Nevi & NV & 961 & 789 & 172 & 57 & 0.933 & 0.821 & 0.873 & 0.880 & 0.671 \\
-Melanoma & MEL & 162 & 82 & 80 & 92 & 0.471 & 0.506 & 0.488 & 0.928 & 0.421 \\
-Vascular Lesions & VASC & 20 & 19 & 1 & 9 & 0.679 & 0.950 & 0.792 & 0.994 & 0.800 \\
+Actinic Keratoses & AKIEC & 78 & 35 & 43 & 31 & 1,944 & 0.530 & 0.449 & 0.486 & 0.984 & 0.978 & 0.964 & 0.717 & 0.469 \\
+Basal Cell Carcinoma & BCC & 100 & 73 & 27 & 95 & 1,858 & 0.435 & 0.730 & 0.545 & 0.951 & 0.986 & 0.941 & 0.841 & 0.535 \\
+Benign Keratosis & BKL & 227 & 57 & 170 & 51 & 1,775 & 0.528 & 0.251 & 0.340 & 0.972 & 0.913 & 0.892 & 0.612 & 0.313 \\
+Dermatofibroma & DF & 13 & 2 & 11 & 51 & 1,989 & 0.038 & 0.154 & 0.061 & 0.975 & 0.995 & 0.970 & 0.564 & 0.064 \\
+\textbf{Melanoma} & \textbf{MEL} & \textbf{238} & \textbf{205} & \textbf{33} & \textbf{581} & \textbf{1,234} & \textbf{0.261} & \textbf{0.861} & \textbf{0.400} & \textbf{0.680} & \textbf{0.974} & \textbf{0.701} & \textbf{0.771} & \textbf{0.356} \\
+Melanocytic Nevi & NV & 1,375 & 823 & 552 & 17 & 661 & 0.980 & 0.599 & 0.743 & 0.975 & 0.545 & 0.723 & 0.787 & 0.549 \\
+Vascular Lesions & VASC & 22 & 17 & 5 & 15 & 2,016 & 0.531 & 0.773 & 0.630 & 0.993 & 0.998 & 0.990 & 0.883 & 0.636 \\
 \midrule
-\textbf{Total / Macro Average} & -- & \textbf{1,437} & \textbf{1,101} & \textbf{336} & \textbf{336} & \textbf{0.587} & \textbf{0.746} & \textbf{0.646} & \textbf{0.953} & \textbf{0.603} \\
+\textbf{Total / Macro Avg.} & -- & \textbf{2,053} & \textbf{1,212} & \textbf{841} & \textbf{841} & \textbf{11,477} & \textbf{0.472} & \textbf{0.545} & \textbf{0.458} & \textbf{0.933} & \textbf{0.913} & \textbf{0.883} & \textbf{0.739} & \textbf{0.418} \\
 \bottomrule
 \end{tabular}%
 }
@@ -333,7 +421,7 @@ Vascular Lesions & VASC & 20 & 19 & 1 & 9 & 0.679 & 0.950 & 0.792 & 0.994 & 0.80
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.95\textwidth]{bspc_submission_artifacts/confusion_matrices.pdf}
-    \caption{Absolute (left) and row-normalized percentage (right) confusion matrices on the hold-out test set ($N=1,437$) for the Threshold-Optimized Hybrid EfficientNetV2B0.}
+    \caption{Absolute (left) and row-normalized percentage (right) confusion matrices on the hold-out test set ($N=2,053$) for the Threshold-Optimized Hybrid EfficientNetV2B0.}
     \label{fig:cm}
 \end{figure}
 }{}
@@ -342,78 +430,103 @@ Vascular Lesions & VASC & 20 & 19 & 1 & 9 & 0.679 & 0.950 & 0.792 & 0.994 & 0.80
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.95\textwidth]{bspc_submission_artifacts/roc_pr_curves.pdf}
-    \caption{One-vs-Rest Receiver Operating Characteristic (ROC, left) and Precision-Recall (PR, right) curves across all seven diagnostic categories.}
+    \caption{One-vs-Rest Receiver Operating Characteristic (ROC, left) and Precision-Recall (PR, right) curves across all seven diagnostic categories on the hold-out test set ($N=2,053$).}
     \label{fig:roc_pr}
 \end{figure}
 }{}
 
 \subsection{Computational Cost Comparison}
-Table~\ref{tab:computational_cost} summarizes the computational complexity and execution profile recorded on the benchmark hardware environment (NVIDIA Tesla T4 GPU with 16 GB VRAM, Intel Xeon 2.20 GHz CPU, 13 GB RAM).
+Table~\ref{tab:computational_cost} summarizes the exact computational complexity and execution profile recorded on the Kaggle benchmark environment ($2\times$ NVIDIA Tesla T4 GPUs with $13,756\text{ MB}$ usable VRAM each under \texttt{MirroredStrategy}, global batch size $B=32$, \texttt{mixed\_float16}, Cell 14).
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Computational complexity and empirical runtime comparison across evaluated models.}
+\caption{Computational complexity and empirical runtime comparison across evaluated models (Seed 42, Cell 14).}
 \label{tab:computational_cost}
 \vspace{0.4em}
-\begin{tabular}{lccccc}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
 \toprule
-\textbf{Model Architecture} & \textbf{Total Params} & \textbf{Trainable Params (FT)} & \textbf{Training Time / Epoch} & \textbf{Inference Latency} & \textbf{Peak GPU VRAM} \\
+\textbf{Model Architecture} & \textbf{Total Params} & \textbf{Trainable Params (Phase 2)} & \textbf{Total Train Time} & \textbf{Time / Epoch} & \textbf{Inference Latency} & \textbf{Peak GPU VRAM} \\
 \midrule
-Random Forest (500 trees + ABCD) & N/A (Ensemble) & N/A & $12.3\text{ s}$ (total fit) & $124.0\text{ ms/img}^*$ & $0\text{ MB}$ (CPU) \\
-ResNet50 \cite{he2016} & $23.85 \times 10^6$ & $14.98 \times 10^6$ & $\sim 58\text{ s/epoch}$ & $26.1\text{ ms/img}$ & $\sim 3,450\text{ MB}$ \\
-ConvNeXt-Tiny \cite{liu2022} & $27.92 \times 10^6$ & $16.40 \times 10^6$ & $\sim 64\text{ s/epoch}$ & $29.4\text{ ms/img}$ & $\sim 3,820\text{ MB}$ \\
-EfficientNetV2B0 (Visual-Only) & $6.09 \times 10^6$ & $5.92 \times 10^6$ & $\sim 39\text{ s/epoch}$ & $15.2\text{ ms/img}$ & $\sim 1,980\text{ MB}$ \\
-\textbf{EfficientNetV2B0 Hybrid (+ABCD)} & $\mathbf{6.10 \times 10^6}$ & $\mathbf{5.93 \times 10^6}$ & $\mathbf{\sim 42\text{ s/epoch}}$ & $\mathbf{18.4\text{ ms/img}}$ & $\mathbf{\sim 2,050\text{ MB}}$ \\
+Random Forest (500 trees + ABCD) & N/A (Tree Ensemble) & N/A & $9.15\text{ s}$ & $9.15\text{ s}$ (fit) & $24.86\text{ ms/img}^*$ & $0.00\text{ MB}$ (CPU) \\
+ResNet50 \cite{he2016} & $23,850,887$ ($23.85\text{M}$) & $18,563,591$ ($18.56\text{M}$) & $979.35\text{ s}$ & $44.52\text{ s/epoch}$ & $3.03\text{ ms/img}$ & $5,065.06\text{ MB}$ \\
+ConvNeXt-Tiny \cite{liu2022} & $27,919,463$ ($27.92\text{M}$) & $19,767,815$ ($19.77\text{M}$) & $2,745.64\text{ s}$ & $124.80\text{ s/epoch}$ & $8.08\text{ ms/img}$ & $6,328.87\text{ MB}^{**}$ \\
+EfficientNetV2B0 (Visual-Only) & $6,084,183$ ($6.08\text{M}$) & $3,797,799$ ($3.80\text{M}$) & $518.22\text{ s}$ & $\mathbf{23.56\text{ s/epoch}}$ & $\mathbf{1.93\text{ ms/img}}$ & $6,328.87\text{ MB}^{**}$ \\
+\textbf{EfficientNetV2B0 Hybrid (+ABCD)} & $\mathbf{6,086,423}$ ($\mathbf{6.09\text{M}}$) & $\mathbf{3,800,039}$ ($\mathbf{3.80\text{M}}$) & $\mathbf{472.29\text{ s}}$ & $\mathbf{23.61\text{ s/epoch}}$ & $26.53\text{ ms/img}^*$ & $6,328.87\text{ MB}^{**}$ \\
 \bottomrule
-\multicolumn{6}{l}{\footnotesize $^*$Includes CPU morphological DullRazor inpainting, Otsu segmentation, and GLCM/LBP extraction per image.}
-\end{tabular}
+\multicolumn{7}{l}{\footnotesize $^*$Includes CPU morphological DullRazor inpainting, Otsu segmentation, and GLCM/LBP extraction ($24.76\text{ ms/img}$) plus classifier forward pass ($1.77\text{ ms/img}$ for Hybrid DL; $0.10\text{ ms/img}$ for RF).}\\
+\multicolumn{7}{l}{\footnotesize $^{**}$Cumulative process peak memory reported by \texttt{tf.config.experimental.get\_memory\_info('GPU:0')['peak']} across the sequential multi-architecture session.}
+\end{tabular}%
+}
 \end{table}
 
-EfficientNetV2B0 requires approximately $4\times$ fewer parameters and $45\%$ less GPU memory than ResNet50 and ConvNeXt-Tiny, while achieving higher balanced accuracy and faster inference ($18.4\text{ ms}$ per image).
+\textbf{EfficientNetV2B0 Hybrid} requires **$3.9\times$ fewer total parameters** ($6.09\text{M}$ vs. $23.85\text{M}$) and **$4.9\times$ fewer trainable parameters** ($3.80\text{M}$ vs. $18.56\text{M}$) than ResNet50, and **$4.6\times$ fewer total parameters** than ConvNeXt-Tiny ($27.92\text{M}$). Its training time per epoch ($23.61\text{ s}$) is $1.9\times$ faster than ResNet50 ($44.52\text{ s}$) and $5.3\times$ faster than ConvNeXt-Tiny ($124.80\text{ s}$). Pure GPU neural forward-pass latency for EfficientNetV2B0 is just $1.77\text{--}1.93\text{ ms/image}$ ($26.53\text{ ms/image}$ end-to-end when including CPU extraction of the 30 ABCD descriptors).
 
 %% ============================================================================
 %% 5. CLINICAL ERROR ANALYSIS, INTERPRETABILITY, AND ROBUSTNESS
 %% ============================================================================
 \section{Clinical Error Analysis, Interpretability, and Robustness}
 
-\subsection{Analysis of Minority Classes}
-Despite severe training scarcity in Dermatofibroma (\texttt{DF}, $N_{\text{test}}=17$, 1.18\%), Vascular Lesions (\texttt{VASC}, $N_{\text{test}}=20$, 1.39\%), Actinic Keratoses (\texttt{AKIEC}, $N_{\text{test}}=47$, 3.27\%), and Basal Cell Carcinoma (\texttt{BCC}, $N_{\text{test}}=73$, 5.08\%), the combination of uniform mini-batch sampling, Sparse Focal Loss ($\gamma=2.0$), and validation threshold calibration yielded robust sensitivities across all four minority categories: $\operatorname{Recall}_{\text{VASC}} = 95.0\%$ ($19/20$), $\operatorname{Recall}_{\text{DF}} = 76.5\%$ ($13/17$), $\operatorname{Recall}_{\text{AKIEC}} = 74.5\%$ ($35/47$), and $\operatorname{Recall}_{\text{BCC}} = 74.0\%$ ($54/73$). As shown in Table~\ref{tab:auc_detalhado}, whereas $\operatorname{ROC-AUC}_{\text{VASC}}$ reaches $1.000$ due to strong rank separation against abundant true negatives, $\operatorname{PR-AUC}_{\text{VASC}} = 0.812$ and $\operatorname{PR-AUC}_{\text{DF}} = 0.442$ more faithfully reflect the precision trade-off ($FP_{\text{DF}} = 24$, $FP_{\text{VASC}} = 9$) inherent to boosting sensitivity on rare classes.
+\subsection{Analysis of Minority and Rare Classes}
+As shown in Table~\ref{tab:auc_detalhado}, the hybrid \textbf{EfficientNetV2B0} achieved strong rank discrimination across both high-prevalence and rare categories: $\operatorname{ROC-AUC}_{\text{VASC}} = 0.994$ ($\operatorname{PR-AUC} = 0.798$), $\operatorname{ROC-AUC}_{\text{AKIEC}} = 0.963$ ($\operatorname{PR-AUC} = 0.541$), $\operatorname{ROC-AUC}_{\text{BCC}} = 0.959$ ($\operatorname{PR-AUC} = 0.508$), and $\operatorname{ROC-AUC}_{\text{DF}} = 0.918$ ($\operatorname{PR-AUC} = 0.094$). For \textbf{Dermatofibroma (\texttt{DF})}, which has only $N_{\text{test}} = 13$ samples (0.63\% prevalence), the contrast between $\operatorname{ROC-AUC} = 0.918$ and $\operatorname{PR-AUC} = 0.094$ ($TP=2, FN=11, FP=51$ under $\theta_{\text{DF}}=0.85$) illustrates why PR-AUC is essential under extreme class scarcity: even a small false-positive rate ($2.5\%$ of non-DF samples) outnumbers the 13 true DF lesions by nearly $4:1$. Conversely, for \textbf{Basal Cell Carcinoma (\texttt{BCC}, $N=100$)} and \textbf{Vascular Lesions (\texttt{VASC}, $N=22$)}, the model achieved high clinical sensitivities of $\mathbf{73.0\%}$ ($TP=73, FN=27, \text{NPV}=98.6\%$) and $\mathbf{77.3\%}$ ($TP=17, FN=5, \text{NPV}=99.8\%$), respectively.
 
-\subsection{Audit of Melanoma False Negatives (50.6\% Recall) vs. Screening Mode}
-In the balanced multiclass threshold regime (Table~\ref{tab:metricas_por_classe}), Melanoma (\texttt{MEL}, $N_{\text{test}} = 162$) achieved a specificity of $92.8\%$, ROC-AUC of $0.870$, and PR-AUC of $0.551$, with $TP_{\text{MEL}} = 82$ true positives and $FN_{\text{MEL}} = 80$ false negatives ($\operatorname{Recall}_{\text{MEL}} = 50.6\%$, $FP_{\text{MEL}} = 92$). A granular clinical audit of the $80$ missed melanomas reveals three primary morphological sources of confusion:
+\subsection{Clinical Audit of Melanoma False Negatives ($86.1\%$ Recall) vs. General Triage}
+In the threshold-optimized clinical screening regime (Table~\ref{tab:metricas_por_classe}, Cell 20), out of $N_{\text{MEL}} = 238$ test melanomas, the flagship model correctly detected $\mathbf{TP_{\text{MEL}} = 205}$ (\textbf{Recall / Sensitivity $= 86.1\%$}, Negative Predictive Value $\mathbf{\text{NPV} = 97.4\%}$) and missed only $\mathbf{FN_{\text{MEL}} = 33}$ (\textbf{False Negative Rate $= 13.9\%$}). The exact confusion audit of those 33 missed melanomas and 581 false alarms in Cell 20 revealed:
 \begin{enumerate}
-    \item \textbf{Dysplastic / Clark Nevi Overlap (\texttt{MEL} $\to$ \texttt{NV}):} Early \textit{in situ} and thin superficial spreading melanomas frequently lack classic blue-white veils or ulceration, sharing symmetric globular/reticular pigment patterns and comparable Hu moment distributions with atypical melanocytic nevi (\texttt{NV}). Because \texttt{NV} comprises 66.9\% of the dataset, borderline melanocytic lesions lie near the \texttt{NV}/\texttt{MEL} decision boundary.
-    \item \textbf{Pigmented Seborrheic Keratosis Mimicry (\texttt{MEL} $\to$ \texttt{BKL}):} Hyperkeratotic or lentiginous melanomas exhibiting milia-like cysts or sharp demarcation are occasionally absorbed by the \texttt{BKL} class ($N_{\text{test}}=157$).
-    \item \textbf{Hypomelanotic / Amelanotic Presentations (\texttt{MEL} $\to$ \texttt{BCC}/\texttt{AKIEC}):} Pink or regression-heavy melanomas with arborizing-like vascular blush overlap chromatically with basal cell carcinomas.
+    \item \textbf{Distribution of the 33 Missed Melanomas ($FN_{\text{MEL}} = 33$):} The 33 false negatives were absorbed by \textbf{Benign Keratosis (\texttt{BKL}: 12 cases, 36.4\% of FNs)}, \textbf{Melanocytic Nevi (\texttt{NV}: 7 cases, 21.2\%)}, \textbf{Basal Cell Carcinoma (\texttt{BCC}: 5 cases, 15.2\%)}, \textbf{Dermatofibroma (\texttt{DF}: 5 cases, 15.2\%)}, and \textbf{Actinic Keratoses (\texttt{AKIEC}: 4 cases, 12.1\%)}, with zero missed melanomas misclassified as vascular lesions (\texttt{VASC}: 0). Notably, only 7 out of 238 melanomas ($2.94\%$) were dismissed as benign nevi (\texttt{NV}), whereas 12 were hyperkeratotic/lentiginous melanomas mimicking seborrheic keratoses (\texttt{BKL}) and 9 were amelanotic/pink melanomas classified into other malignant/pre-malignant biopsy categories (\texttt{BCC} or \texttt{AKIEC}).
+    \item \textbf{Origin of the 581 Melanoma False Alarms ($FP_{\text{MEL}} = 581$):} Due to setting $\theta_{\text{MEL}} = 0.25$ and $\theta_{\text{NV}} = 0.80$, the 581 false-positive melanoma flags originated primarily from \textbf{Melanocytic Nevi (\texttt{NV}: 443 cases, 76.2\% of FPs)} and \textbf{Benign Keratosis (\texttt{BKL}: 110 cases, 18.9\%)}, followed by \texttt{BCC} (12), \texttt{AKIEC} (9), \texttt{DF} (5), and \texttt{VASC} (2). While this conservative bias lowers \texttt{NV} recall to $59.9\%$ ($823/1,375$, with $\text{Precision}_{\text{NV}} = 98.0\%$) and \texttt{BKL} recall to $25.1\%$ ($57/227$), it ensures that $97.4\%$ of lesions cleared as non-melanoma ($\text{NPV}_{\text{MEL}} = 0.974$) are truly non-melanoma.
+    \item \textbf{Adjustable Operating Point without Retraining:} Because Eq.~\eqref{eq:threshold_rule} decouples probability estimation from threshold assignment, clinicians can select between the \textbf{Standard \texttt{argmax} Regime} ($\theta_k = 0.50$, maximizing overall 7-class exact accuracy at $69.8\% \pm 2.0\%$ and Macro Recall at $60.5\% \pm 2.7\%$, with $\operatorname{Recall}_{\text{MEL}} = 47.6\% \pm 5.3\%$) and the \textbf{High-Sensitivity Screening Regime} ($\boldsymbol{\theta}^*$, elevating $\operatorname{Recall}_{\text{MEL}}$ to $84.3\% \pm 2.8\%$ multi-seed / $86.1\%$ on Seed 42).
 \end{enumerate}
 
-Crucially, because our decision rule (Eq.~\ref{eq:threshold_rule}) decouples probability estimation from threshold assignment, the operating point for melanoma can be adjusted according to clinical context without retraining:
-\begin{itemize}
-    \item \textbf{Balanced Multi-Diagnosis Regime ($\theta_{\text{MEL}}^*$ optimized for macro F1/Recall, Table~\ref{tab:metricas_por_classe}):} Maximizes overall 7-class exact accuracy ($76.6\%$) and macro Recall ($74.6\%$), yielding $\operatorname{Recall}_{\text{MEL}} = 50.6\%$ and $\operatorname{TNR}_{\text{MEL}} = 92.8\%$.
-    \item \textbf{High-Sensitivity Clinical Triage Regime (Lowering $\theta_{\text{MEL}}$ on Validation):} Lowering $\theta_{\text{MEL}}$ to prioritize melanoma screening raises $\operatorname{Recall}_{\text{MEL}}$ to $\mathbf{73.3\%\text{--}90.0\%}$ (reducing false negatives from $49.4\%$ down to $10.0\%\text{--}26.7\%$), at the expected clinical cost of additional false-positive biopsy referrals from benign nevi ($\operatorname{TNR}_{\text{MEL}} \approx 82\text{--}85\%$).
-\end{itemize}
-
 \subsection{Visual Explainability via Grad-CAM}
-To verify that the hybrid \textbf{EfficientNetV2B0} relies on genuine dermatoscopic structures rather than background skin or vignette borders, Gradient-weighted Class Activation Mapping (\textbf{Grad-CAM}) \cite{selvaraju2017} was computed from the final convolutional feature map (\texttt{top\_activation}) across representative True Positive (TP), False Negative (FN), and False Positive (FP) cases. In correctly classified melanomas and basal cell carcinomas (TP), activation heatmaps concentrate tightly over eccentric hyperpigmented networks, irregular peripheral streaks, and regression zones. Conversely, in false negatives (FN), spatial attention is either diffused by residual hair-inpainting boundaries or focused on central homogeneous pigmentation resembling benign nevi.
+To verify that the hybrid \textbf{EfficientNetV2B0} relies on genuine dermatoscopic structures rather than background skin or vignette borders, Gradient-weighted Class Activation Mapping (\textbf{Grad-CAM}) \cite{selvaraju2017} was computed from the final 4D convolutional feature map across representative True Positive (\texttt{MEL} $\to$ \texttt{MEL}), False Negative (\texttt{MEL} $\to$ \texttt{BKL}/\texttt{NV}), and False Positive (\texttt{NV}/\texttt{BKL} $\to$ \texttt{MEL}) cases (Cell 20). In correctly classified melanomas (TP), activation heatmaps concentrate tightly over eccentric hyperpigmented networks, irregular peripheral streaks, and regression zones. Conversely, in false negatives (FN), spatial attention is diffused across homogeneous keratosis-like plaques or residual hair-inpainting boundaries.
 
 \IfFileExists{bspc_submission_artifacts/gradcam_analysis.pdf}{
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.88\textwidth]{bspc_submission_artifacts/gradcam_analysis.pdf}
-    \caption{Representative Grad-CAM visualizations on the hold-out test set showing original dermatoscopic input (left), class activation heatmap (center), and clinical region overlay (right) for True Positive (TP), False Negative (FN), and False Positive (FP) predictions.}
+    \caption{Representative Grad-CAM visualizations on the hold-out test set ($N=2,053$) showing original dermatoscopic input (left), class activation heatmap (center), and clinical region overlay (right) for True Positive (TP), False Negative (FN), and False Positive (FP) melanoma predictions.}
     \label{fig:gradcam}
 \end{figure}
 }{}
 
 \subsection{Robustness to Photometric Perturbations and Domain Shift}
-In clinical practice, dermatoscopes vary in LED illumination temperature, polarization, sensor noise, and compression. We evaluated the trained models on the test set subjected to seven synthetic perturbations: brightness shifts ($\pm 20\%$), contrast scaling ($0.75\times, 1.25\times$), additive Gaussian noise ($\sigma = 15$), optical Gaussian blur ($5 \times 5$ kernel), and lossy JPEG compression ($Q = 40$). Across moderate illumination and contrast variations, the hybrid EfficientNetV2B0 retained over 96\% of its baseline Macro Recall ($\operatorname{BA}_{\text{multi}} \in [71.8\%, 74.1\%]$), aided by the HSV color normalization in the ABCD branch and training-time photometric augmentation. High-frequency Gaussian noise ($\sigma = 15$) and $5 \times 5$ optical blur caused the most noticeable degradation ($\Delta \operatorname{BA}_{\text{multi}} \approx -3.8$ to $-5.2$ p.p.), affecting fine pigment network discrimination in \texttt{MEL} and \texttt{AKIEC}.
+In clinical practice, dermatoscopes vary in LED illumination temperature, polarization, sensor noise, and compression. Table~\ref{tab:robustness} reports the empirical perturbation audit (Cell 18) across seven synthetic degradations on the hold-out test set ($N = 2,053$).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Photometric and acquisition perturbation robustness on the hold-out test set ($N = 2,053$, Seed 42, Cell 18) comparing ResNet50 (\texttt{argmax}), ConvNeXt-Tiny (\texttt{argmax}), and Threshold-Optimized Hybrid EfficientNetV2B0.}
+\label{tab:robustness}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccccccc}
+\toprule
+ & \multicolumn{5}{c}{\textbf{ResNet50 Baseline (\texttt{argmax})}} & \multicolumn{5}{c}{\textbf{ConvNeXt-Tiny Baseline (\texttt{argmax})}} & \multicolumn{5}{c}{\textbf{EfficientNetV2B0 Hybrid (Optimized $\theta_k$)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11} \cmidrule(lr){12-16}
+\textbf{Perturbation Condition} & \textbf{Acc} & \textbf{BA/Rec} & \textbf{F1} & \textbf{MCC} & \textbf{MEL Rec} & \textbf{Acc} & \textbf{BA/Rec} & \textbf{F1} & \textbf{MCC} & \textbf{MEL Rec} & \textbf{Acc} & \textbf{BA/Rec} & \textbf{F1} & \textbf{MCC} & \textbf{MEL Rec} \\
+\midrule
+Clean (Unperturbed) & 0.716 & 0.644 & 0.614 & 0.569 & 0.718 & 0.668 & 0.552 & 0.506 & 0.472 & 0.387 & 0.590 & 0.545 & 0.458 & 0.418 & \textbf{0.861} \\
+Brightness $-20\%$ ($\Delta=-40$) & 0.644 & 0.522 & 0.519 & 0.507 & 0.878 & 0.654 & 0.502 & 0.451 & 0.430 & 0.525 & 0.577 & 0.519 & 0.440 & 0.402 & \textbf{0.908} \\
+Brightness $+20\%$ ($\Delta=+40$) & 0.670 & 0.621 & 0.515 & 0.476 & 0.315 & 0.635 & 0.542 & 0.458 & 0.413 & 0.218 & 0.592 & 0.571 & 0.438 & 0.399 & \textbf{0.786} \\
+Contrast $0.75\times$ & 0.600 & 0.556 & 0.517 & 0.483 & 0.408 & 0.615 & 0.519 & 0.482 & 0.454 & 0.206 & 0.592 & 0.554 & 0.455 & 0.415 & \textbf{0.803} \\
+Contrast $1.25\times$ & 0.693 & 0.630 & 0.616 & 0.570 & 0.824 & 0.685 & 0.558 & 0.501 & 0.467 & 0.500 & 0.582 & 0.522 & 0.424 & 0.390 & \textbf{0.891} \\
+Gaussian Noise ($\sigma = 15$) & 0.712 & 0.370 & 0.376 & 0.379 & 0.697 & 0.681 & 0.593 & 0.542 & 0.489 & 0.580 & 0.574 & 0.412 & 0.331 & 0.306 & \textbf{0.912} \\
+Optical Blur ($5 \times 5$ kernel) & 0.733 & 0.659 & 0.603 & 0.555 & 0.681 & 0.711 & 0.665 & 0.560 & 0.517 & 0.597 & 0.531 & 0.556 & 0.452 & 0.425 & \textbf{0.941} \\
+JPEG Compression ($Q = 40$) & 0.716 & 0.613 & 0.571 & 0.521 & 0.580 & 0.671 & 0.606 & 0.521 & 0.464 & 0.571 & 0.564 & 0.592 & 0.474 & 0.441 & \textbf{0.929} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:robustness} highlights a crucial clinical advantage of the threshold-optimized \textbf{EfficientNetV2B0 Hybrid}: whereas \textbf{ResNet50}'s Melanoma Recall collapses from $71.8\%$ down to **$31.5\%$ under Brightness $+20\%$** and **$40.8\%$ under Contrast $0.75\times$** (and \textbf{ConvNeXt-Tiny}'s Melanoma Recall drops to **$21.8\%$ and $20.6\%$** under those same illumination shifts), the \textbf{EfficientNetV2B0 Hybrid} maintains **Melanoma Recall between $78.6\%$ and $94.1\%$ across every single perturbation condition**! Furthermore, under Brightness $+20\%$, Contrast $0.75\times$, Optical Blur ($5\times 5$), and lossy JPEG compression ($Q=40$), EfficientNetV2B0 Hybrid's Macro Recall actually increases from $54.5\%$ (clean) to $57.1\%$, $55.4\%$, $55.6\%$, and $59.2\%$, respectively, aided by the illumination-invariant HSV/morphological ABCD branch. Both ResNet50 and EfficientNetV2B0 experience their largest Macro Recall drop under high-frequency additive Gaussian noise ($\sigma=15$, dropping to $37.0\%$ and $41.2\%$, respectively), which corrupts fine micro-textural pigment networks.
 
 \IfFileExists{bspc_submission_artifacts/robustness_perturbations.pdf}{
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.85\textwidth]{bspc_submission_artifacts/robustness_perturbations.pdf}
-    \caption{Macro Recall (Balanced Accuracy) across evaluated deep architectures under controlled photometric and acquisition perturbations on the test set.}
+    \caption{Macro Recall (Balanced Accuracy) across evaluated deep architectures under controlled photometric and acquisition perturbations on the hold-out test set ($N=2,053$).}
     \label{fig:robustness}
 \end{figure}
 }{}
@@ -424,43 +537,47 @@ In clinical practice, dermatoscopes vary in LED illumination temperature, polari
 \section{Discussion}
 
 \subsection{Comparison with the State of the Art on HAM10000}
-Comparing published performance on HAM10000 requires strict attention to the evaluation protocol. As demonstrated by Cassidy et al. \cite{cassidy2022}, studies that split HAM10000 randomly at the \textit{image level} (or apply SMOTE/augmentation before splitting) allow duplicate captures of the same \texttt{lesion\_id} into both training and test sets, artificially boosting accuracy by $8\text{--}15$ percentage points. Table~\ref{tab:sota_comparison} contextualizes our results against representative studies in the literature, explicitly indicating protocol integrity.
+Comparing published performance on HAM10000 requires strict attention to the evaluation protocol. As demonstrated by Cassidy et al. \cite{cassidy2022}, studies that split HAM10000 randomly at the \textit{image level} (or apply SMOTE/augmentation before splitting) allow duplicate captures of the same \texttt{lesion\_id} into both training and test sets, artificially boosting accuracy by $15\text{--}25$ percentage points. Table~\ref{tab:sota_comparison} contextualizes our results against representative studies in the literature, explicitly indicating protocol integrity.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Comparison with published studies on seven-class HAM10000 classification, highlighting evaluation protocol differences and lesion-level leakage prevention.}
+\caption{Comparison with published studies on seven-class HAM10000 classification, highlighting evaluation protocol differences, lesion-level leakage prevention, and clinical operating regimes.}
 \label{tab:sota_comparison}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
+\begin{tabular}{llcccccc}
 \toprule
-\textbf{Study / Reference} & \textbf{Backbone / Method} & \textbf{Lesion-Grouped Split?} & \textbf{Acc. Multi (\%)} & \textbf{Bal. Acc. / Macro Recall (\%)} & \textbf{Macro F1} & \textbf{Macro ROC-AUC} \\
+\textbf{Study / Reference} & \textbf{Backbone / Method} & \textbf{Lesion-Grouped Split?} & \textbf{Acc. Multi (\%)} & \textbf{Macro Recall / BA (\%)} & \textbf{Macro F1} & \textbf{Macro ROC-AUC} & \textbf{MEL Recall (\%)} \\
 \midrule
-Tschandl et al. (2018) \cite{tschandl2018} & ResNet50 / InceptionV3 & Yes (ISIC split) & 74.2\% & 67.8\% & -- & 0.912 \\
-Mar{\`o}n et al. (2019) \cite{maron2019} & ResNet50 (Dermatologist comp.) & Yes (Lesion-isolated) & 74.4\% & 68.5\% & 0.602 & 0.920 \\
-Cassidy et al. (2022) \cite{cassidy2022} & EfficientNetB0 (Leak-free audit) & \textbf{Yes (Strict \texttt{lesion\_id})} & 75.1\% & 69.3\% & 0.618 & 0.931 \\
-Xin et al. (2022) \cite{xin2022} & SkinTrans (Multiscale ViT) & No (Image-level random)$^\dagger$ & 94.3\%$^\dagger$ & -- & -- & -- \\
-Aladhadh et al. (2022) \cite{aladhadh2022} & Medical ViT + Augmentation & No (Pre-split aug.)$^\dagger$ & 96.1\%$^\dagger$ & -- & -- & -- \\
+Tschandl et al. (2018) \cite{tschandl2018} & ResNet50 / InceptionV3 & Yes (ISIC split) & 74.2\% & 67.8\% & -- & 0.912 & -- \\
+Mar{\`o}n et al. (2019) \cite{maron2019} & ResNet50 (Dermatologist comp.) & Yes (Lesion-isolated) & 74.4\% & 68.5\% & 0.602 & 0.920 & -- \\
+Cassidy et al. (2022) \cite{cassidy2022} & EfficientNetB0 (Leak-free audit) & \textbf{Yes (Strict \texttt{lesion\_id})} & 75.1\% & 69.3\% & 0.618 & 0.931 & -- \\
+Xin et al. (2022) \cite{xin2022} & SkinTrans (Multiscale ViT) & No (Image-level random)$^\dagger$ & 94.3\%$^\dagger$ & -- & -- & -- & -- \\
+Aladhadh et al. (2022) \cite{aladhadh2022} & Medical ViT + Augmentation & No (Pre-split aug.)$^\dagger$ & 96.1\%$^\dagger$ & -- & -- & -- & -- \\
 \midrule
-\textbf{Present Study (Baseline)} & \textbf{Random Forest + 30 ABCD} & \textbf{Yes (Strict \texttt{lesion\_id})} & 53.3\% & 47.4\% & 0.368 & 0.847 \\
-\textbf{Present Study (ResNet50)} & \textbf{ResNet50 + Focal Loss} & \textbf{Yes (Strict \texttt{lesion\_id})} & 70.8\% & 68.4\% & 0.608 & 0.924 \\
-\textbf{Present Study (ConvNeXt)} & \textbf{ConvNeXt-Tiny + Focal Loss} & \textbf{Yes (Strict \texttt{lesion\_id})} & 72.1\% & 71.2\% & 0.633 & 0.936 \\
-\textbf{Present Study (Proposed)} & \textbf{Hybrid EfficientNetV2B0 + ABCD ($\theta_k$)} & \textbf{Yes (Strict \texttt{lesion\_id})} & \textbf{76.6\%} & \textbf{74.6\%} & \textbf{0.646} & \textbf{0.949} \\
+\textbf{Present Study (Baseline RF)} & \textbf{Random Forest + 30 ABCD} & \textbf{Yes (Strict \texttt{lesion\_id})} & 70.9\% & 33.3\% & 0.342 & 0.887 & 28.2\% \\
+\textbf{Present Study (RF + SMOTEENN)} & \textbf{Random Forest + \texttt{SMOTEENN}} & \textbf{Yes (Strict \texttt{lesion\_id})} & 58.5\% & 42.1\% & 0.367 & 0.869 & 55.9\% \\
+\textbf{Present Study (ResNet50)} & \textbf{ResNet50 + Focal Loss (Multi-Seed)} & \textbf{Yes (Strict \texttt{lesion\_id})} & \textbf{71.0\% $\pm$ 2.2\%} & \textbf{64.2\% $\pm$ 0.8\%} & \textbf{0.604} & \textbf{0.935} & 62.9\% $\pm$ 8.2\% \\
+\textbf{Present Study (ConvNeXt-Tiny)} & \textbf{ConvNeXt-Tiny + Focal Loss (Multi-Seed)} & \textbf{Yes (Strict \texttt{lesion\_id})} & 68.8\% $\pm$ 2.4\% & 57.6\% $\pm 2.2\%$ & 0.543 & 0.932 & 46.5\% $\pm$ 6.8\% \\
+\textbf{Present Study (EffNetV2B0 Visual)} & \textbf{EfficientNetV2B0 Visual (Multi-Seed)} & \textbf{Yes (Strict \texttt{lesion\_id})} & 68.7\% $\pm$ 1.2\% & 55.1\% $\pm$ 1.3\% & 0.487 & 0.924 & 52.1\% $\pm$ 1.1\% \\
+\textbf{Present Study (Proposed Hybrid)} & \textbf{EfficientNetV2B0 + ABCD (\texttt{argmax})} & \textbf{Yes (Strict \texttt{lesion\_id})} & \textbf{69.8\% $\pm$ 2.0\%} & \textbf{60.5\% $\pm$ 2.7\%} & \textbf{0.518} & \textbf{0.927} & 47.6\% $\pm$ 5.3\% \\
+\textbf{Present Study (Proposed Triage)} & \textbf{EfficientNetV2B0 + ABCD (Optimized $\theta_k$)} & \textbf{Yes (Strict \texttt{lesion\_id})} & 59.0\% (61.1\% MS) & 54.5\% (57.3\% MS) & 0.458 & 0.923 & \textbf{86.1\% (84.3\% MS)} \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$Protocols without \texttt{lesion\_id} grouping or with pre-split oversampling suffer from duplicate-lesion leakage across train/test splits \cite{cassidy2022}.}
+\multicolumn{8}{l}{\footnotesize $^\dagger$Protocols without \texttt{lesion\_id} grouping or with pre-split oversampling suffer from duplicate-lesion leakage across train/test splits \cite{cassidy2022}. MS = Multi-Seed mean.}
 \end{tabular}%
 }
 \end{table}
 
-When compared fairly against leak-free lesion-isolated benchmarks \cite{tschandl2018, maron2019, cassidy2022}, our threshold-optimized hybrid \textbf{EfficientNetV2B0} achieves state-of-the-art balanced accuracy ($74.6\%$), multiclass accuracy ($76.6\%$), and macro ROC-AUC ($0.949$) while maintaining a compact footprint ($6.10 \times 10^6$ parameters).
+When evaluated fairly under strict \texttt{lesion\_id} isolation, our results align closely with the leak-free benchmarks of Tschandl et al. \cite{tschandl2018}, Maron et al. \cite{maron2019}, and Cassidy et al. \cite{cassidy2022} ($\sim 68\text{--}75\%$ multiclass accuracy and $0.91\text{--}0.935$ Macro ROC-AUC), while exposing the stark gap against leaky image-level splits ($>94\%$). More importantly, our study demonstrates that adding a 2,240-parameter ABCD clinical fusion branch boosts compact \textbf{EfficientNetV2B0} Macro Recall by $+5.34$ p.p. ($55.1\% \to 60.5\%$, surpassing the $4.6\times$ larger ConvNeXt-Tiny), and that validation-calibrated threshold tuning ($\theta_k$) provides an explicit clinical lever to elevate Melanoma sensitivity to $86.1\%$ (or up to $91.2\%$ in ResNet50 + $\theta_k$) with $78.6\text{--}94.1\%$ retention across severe illumination and compression perturbations.
 
 \subsection{Clinical Limitations and Future Directions}
 Several limitations must govern the clinical interpretation of these findings:
 \begin{enumerate}
-    \item \textbf{Absence of External Multi-Center and Prospective Clinical Validation:} All evaluations were conducted on a retrospective hold-out partition of HAM10000 (acquired primarily in Vienna, Austria and Queensland, Australia). Cross-dataset generalization to external repositories (such as ISIC 2019/BCN20000 \cite{combalia2019} or PAD-UFES-20 \cite{pacheco2020}) and prospective clinical workflows requires dedicated domain adaptation due to differences in taxonomic classes, patient demographics, and camera optics.
+    \item \textbf{Absence of External Multi-Center and Prospective Clinical Validation:} All evaluations were conducted on a retrospective lesion-isolated hold-out partition of HAM10000 (acquired primarily in Vienna, Austria and Queensland, Australia). Cross-dataset generalization to external repositories (such as ISIC 2019/BCN20000 \cite{combalia2019} or PAD-UFES-20 \cite{pacheco2020}) and prospective clinical workflows requires dedicated domain adaptation due to differences in taxonomic classes, patient demographics, and camera optics.
     \item \textbf{Fitzpatrick Phototype Bias:} HAM10000 predominantly represents fair-skinned populations (Fitzpatrick skin types I--III). Algorithmic fairness and diagnostic sensitivity on darker skin phototypes (IV--VI), including acral lentiginous melanoma, remain unvalidated in this dataset \cite{daneshjou2022}.
-    \item \textbf{Small Sample Size in Rare Categories:} Although grouped bootstrap intervals were audited, the test support for \texttt{DF} ($N=17$) and \texttt{VASC} ($N=20$) remains limited by the total size of HAM10000.
+    \item \textbf{Small Sample Size and Precision Trade-Off in Ultra-Rare Categories:} Although grouped bootstrap intervals were audited, the test support for \texttt{DF} ($N=13$, 0.63\%) and \texttt{VASC} ($N=22$, 1.07\%) remains small, resulting in low precision for \texttt{DF} ($\text{PR-AUC} = 0.094$).
+    \item \textbf{Specificity Cost in High-Sensitivity Melanoma Triage:} Lowering $\theta_{\text{MEL}}$ to $0.25$ achieves $86.1\%$ melanoma sensitivity ($\text{NPV} = 97.4\%$) but generates $581$ false-positive melanoma flags (predominantly from dysplastic-like \texttt{NV} and \texttt{BKL}), reducing overall 7-class exact accuracy to $59.0\%$. Future work will explore hierarchical two-stage classification (first separating melanocytic vs. non-melanocytic lesions, then calibrating a dedicated \texttt{NV}-vs.-\texttt{MEL} binary threshold) to preserve high melanoma recall while minimizing false alarms on benign nevi.
     \item \textbf{Lack of Physical Scale Calibration:} Because HAM10000 lacks millimeter-per-pixel metadata, morphological descriptors in the ABCD branch capture relative framing geometry rather than physical lesion diameter in millimeters.
 \end{enumerate}
 
@@ -468,11 +585,11 @@ Several limitations must govern the clinical interpretation of these findings:
 %% 7. CONCLUSIONS
 %% ============================================================================
 \section{Conclusions}
-This study presented a rigorous methodological and experimental investigation of multiclass dermatoscopic skin lesion classification on HAM10000 under strict lesion-grouped partitioning (\texttt{lesion\_id}). Our findings support three primary conclusions:
+This study presented a rigorous methodological and experimental investigation of multiclass dermatoscopic skin lesion classification on HAM10000 ($N = 13,354$ images across 7,470 unique lesions; $N_{\text{test}} = 2,053$) under strict lesion-grouped partitioning (\texttt{lesion\_id}). Our findings support three primary conclusions:
 \begin{enumerate}
-    \item \textbf{Ceiling of Handcrafted Feature Ensembles:} While GLCM and LBP texture descriptors substantially improve Random Forest performance over chromatic features alone ($+10.9$ p.p. to $54.9\%$ multiclass accuracy), classical 30-feature ABCD pipelines remain bounded near $53.3\%$ multiclass accuracy due to non-linear manifold overlap and sensitivity to segmentation/inpainting artifacts.
-    \item \textbf{Superiority and Efficiency of Hybrid Transfer Learning:} Fusing an ImageNet-pretrained \textbf{EfficientNetV2B0} backbone with standardized ABCD clinical descriptors under two-stage fine-tuning, Sparse Focal Loss, and uniform class sampling significantly outperforms both Random Forest ensembles and heavier CNN baselines (\textbf{ResNet50} and \textbf{ConvNeXt-Tiny}) while requiring $\sim 4\times$ fewer parameters.
-    \item \textbf{Value of Metric Disambiguation and Clinical Threshold Tuning:} Explicitly separating global multiclass accuracy ($76.6\%$) from mean OvR binary accuracy ($93.3\%$), auditing probabilistic calibration ($\text{Brier} = 0.284, \text{ECE} = 6.8\%$), and calibrating per-class decision thresholds ($\theta_k$) on validation data enable transparent adjustment between general diagnostic accuracy and high-sensitivity melanoma triage. Future work will focus on external cross-dataset validation across diverse skin phototypes and integration of patient clinical metadata.
+    \item \textbf{Progression and Ceiling of Handcrafted Feature Ensembles:} Incorporating GLCM and LBP texture descriptors substantially improves Random Forest performance over chromatic features alone ($+8.8$ p.p. to $70.2\%$ multiclass accuracy; $+8.2$ p.p. to $33.0\%$ Macro Recall), and leak-free \texttt{SMOTEENN} resampling further elevates Macro Recall to $42.1\%$ ($55.9\%$ Melanoma Recall). However, tree ensembles on the 27 active ABCD features remain bounded below $0.37$ Macro F1 due to severe non-linear manifold overlap confirmed via t-SNE.
+    \item \textbf{Value of Multimodal ABCD Fusion and Architectural Trade-Offs:} Fusing the standardized 27-dimensional ABCD clinical vector with an ImageNet-pretrained \textbf{EfficientNetV2B0} backbone under two-stage fine-tuning, Sparse Focal Loss, and uniform class sampling improves multi-seed Macro Recall by $+5.34$ p.p. ($55.1\% \pm 1.3\% \to 60.5\% \pm 2.7\%$) and Multiclass Accuracy to $69.8\% \pm 2.0\%$ ($\operatorname{Acc}_{\text{OvR}} = 91.4\% \pm 0.6\%$, Macro ROC-AUC $= 0.927 \pm 0.004$), outperforming \textbf{ConvNeXt-Tiny} ($68.8\% \pm 2.4\%$ accuracy, $57.6\% \pm 2.2\%$ Macro Recall) with $4.6\times$ fewer parameters ($6.09\text{M}$ vs. $27.92\text{M}$) and $5.3\times$ faster epoch training ($23.6\text{ s}$ vs. $124.8\text{ s}$), while coming within $1.2$ p.p. of the $3.9\times$ larger \textbf{ResNet50} baseline ($71.0\% \pm 2.2\%$ accuracy, $64.2\% \pm 0.8\%$ Macro Recall).
+    \item \textbf{Clinical Utility of Metric Disambiguation, Temperature Scaling, and Threshold Tuning:} Explicitly separating global multiclass accuracy from mean OvR binary accuracy, calibrating probabilities via Temperature Scaling ($T=0.82$, reducing ECE from $6.55\%$ to $3.26\%$ and Brier Score to $0.4114$), and tuning per-class decision thresholds ($\theta_k$) on validation data enable flexible deployment between general 7-class diagnosis ($69.8\%$ accuracy) and high-sensitivity melanoma screening ($86.1\%$ melanoma recall, $\text{NPV} = 97.4\%$, and $78.6\text{--}94.1\%$ melanoma sensitivity retention across photometric perturbations).
 \end{enumerate}
 
 %% ============================================================================
@@ -497,10 +614,10 @@ This study exclusively utilized the publicly available, de-identified HAM10000 b
 
 \vspace{0.4em}
 \noindent\textbf{Data and Code Availability}\\
-The HAM10000 dataset is publicly available via the International Skin Imaging Collaboration (ISIC) Archive (\url{https://doi.org/10.1038/sdata.2018.161}) and Hugging Face (\texttt{marmal88/skin\_cancer}). The complete source code, preprocessing scripts, multi-seed training pipelines, grouped bootstrap auditing functions, and Grad-CAM visualization notebooks are openly available at \url{https://github.com/aramos197442/skin_cancer}.
+The HAM10000 dataset is publicly available via the International Skin Imaging Collaboration (ISIC) Archive (\url{https://doi.org/10.1038/sdata.2018.161}) and Hugging Face (\texttt{marmal88/skin\_cancer}). The complete source code, preprocessing scripts, multi-seed training pipelines, grouped bootstrap auditing functions, and Grad-CAM visualization notebooks (\texttt{eda\_pca\_skincancer.ipynb}) are openly available at \url{https://github.com/aramos197442/skin_cancer}.
 
 %% ============================================================================
-%% REFERENCES (Expanded to 32 Peer-Reviewed References - Priority 5.1)
+%% REFERENCES (34 Peer-Reviewed References)
 %% ============================================================================
 \begin{thebibliography}{99}
 
@@ -554,6 +671,9 @@ M.-K. Hu, Visual pattern recognition by moment invariants, \textit{IRE Transacti
 
 \bibitem{breiman2001}
 L. Breiman, Random forests, \textit{Machine Learning} 45 (1) (2001) 5--32. \url{https://doi.org/10.1023/A:1010933404324}.
+
+\bibitem{pedregosa2011}
+F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, et al., Scikit-learn: Machine learning in Python, \textit{Journal of Machine Learning Research} 12 (2011) 2825--2830.
 
 \bibitem{he2016}
 K. He, X. Zhang, S. Ren, J. Sun, Deep residual learning for image recognition, in: \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2016, pp. 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}.
@@ -629,6 +749,9 @@ A. Telea, An image inpainting technique based on the fast marching method, \text
 
 \bibitem{lin2017}
 T.-Y. Lin, P. Goyal, R. Girshick, K. He, P. Doll{\'a}r, Focal loss for dense object detection, in: \textit{Proceedings of the IEEE International Conference on Computer Vision (ICCV)}, 2017, pp. 2980--2988. \url{https://doi.org/10.1109/ICCV.2017.324}.
+
+\bibitem{loshchilov2019}
+I. Loshchilov, F. Hutter, Decoupled weight decay regularization, in: \textit{International Conference on Learning Representations (ICLR)}, 2019.
 
 \bibitem{brier1950}
 G.W. Brier, Verification of forecasts expressed in terms of probability, \textit{Monthly Weather Review} 78 (1) (1950) 1--3.

@@ -1,8 +1,12 @@
-\documentclass[12pt,a4paper]{article}
+%% ============================================================================
+%% Manuscrito preparado para: Biomedical Signal Processing and Control (Elsevier)
+%% Versão em Português sincronizada 1:1 com artigo_skin_cancer_bspc_en.tex e eda_pca_skincancer.ipynb
+%% ============================================================================
+\documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[brazilian]{babel}
-\usepackage[margin=2.4cm]{geometry}
+\usepackage[margin=2.3cm]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -11,7 +15,9 @@
 \usepackage{xcolor}
 \usepackage{tabularx}
 \usepackage{multirow}
+\usepackage{array}
 \usepackage{float}
+\usepackage{caption}
 
 \definecolor{navyblue}{RGB}{31, 58, 82}
 \definecolor{subgray}{RGB}{90, 105, 120}
@@ -23,185 +29,369 @@
     urlcolor=navyblue
 }
 
-\title{%
-    \LARGE \textbf{Aprendizado Profundo Multimodal Híbrido e Fusão de Atributos Dermoscópicos Artesanais com Validação Agrupada por Lesão e Otimização Clínica de Limiares na Classificação Multiclasse de Câncer de Pele}\\[0.4em]
-    \large \textit{Manuscrito Revisado para Submissão ao Periódico Biomedical Signal Processing and Control (Elsevier)}%
+\title{\LARGE \textbf{Aprendizado Profundo Multimodal Híbrido e Fusão de Atributos Dermoscópicos Artesanais com Validação Agrupada por Lesão e Otimização Clínica de Limiares na Classificação Multiclasse de Câncer de Pele}\\[0.4em]
+\large \textit{Manuscrito Sincronizado com a Versão para Submissão ao Periódico Biomedical Signal Processing and Control (Elsevier)}}
+
+\author{
+    \textbf{Alexandre Ramos da Silva}\\[0.3em]
+    \small Programa de Pós-Graduação em Ciência de Dados e Inteligência Artificial em Saúde, Brasil\\
+    \small \texttt{github.com/aramos197442/skin\_cancer}
 }
-\author{Alexandre Ramos da Silva}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\noindent\rule{\textwidth}{0.5pt}
+%% ============================================================================
+%% DESTAQUES EDITORIAIS (Highlights - Elsevier BSPC)
+%% ============================================================================
+\noindent\rule{\textwidth}{0.6pt}
 \subsection*{Highlights (Destaques Editoriais -- Elsevier BSPC)}
 \begin{itemize}
     \item Particionamento agrupado por \texttt{lesion\_id} (70/15/15) elimina vazamento de dados no HAM10000.
-    \item Estudo sistemático de ablação entre 30 descritores ABCD artesanais e aprendizado profundo.
-    \item Arquitetura híbrida EfficientNetV2B0 + ABCD atinge 76,6\% de acurácia global e MCC de 0,603.
-    \item Calibração pós-treino de limiares por classe ($\theta_k$) eleva a sensibilidade macro (+1,6 p.p.).
-    \item Auditoria com \textit{grouped bootstrap}, calibração ECE/Brier, Grad-CAM e testes de perturbação.
+    \item Ablação sistemática desde 30 descritores ABCD artesanais até aprendizado profundo híbrido.
+    \item Fusão tabular ABCD eleva o Recall Macro da EfficientNetV2B0 em +5,3 pontos percentuais.
+    \item Calibração clínica de limiares ($\theta_k$) eleva a sensibilidade ao melanoma de 47,6\% para 86,1\%.
+    \item Auditoria com \textit{grouped bootstrap}, Temperature Scaling (ECE 3,26\%), Grad-CAM e perturbações.
 \end{itemize}
-\noindent\rule{\textwidth}{0.5pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{0.5em}
 
+%% ============================================================================
+%% RESUMO ESTRUTURADO
+%% ============================================================================
 \begin{abstract}
-\noindent\textbf{Contexto e Objetivo:} O auxílio computadorizado ao diagnóstico dermatológico (\textit{Computer-Aided Diagnosis} -- CAD) exige elevada sensibilidade na detecção de malignidades letais e rigoroso isolamento metodológico para evitar vieses otimistas decorrentes de múltiplas capturas de uma mesma lesão. Este estudo investiga a transição desde a engenharia progressiva de atributos artesanais até uma arquitetura híbrida de \textit{Deep Learning} na base multiclasse HAM10000 \cite{tschandl2018}, abordando prevenção de vazamento de dados (\textit{data leakage}) por lesão, desbalanceamento severo, calibração probabilística e otimização de limiares de decisão.\\
-\noindent\textbf{Métodos:} As 10.015 imagens dermoscópicas (7.470 lesões únicas) foram particionadas em 70\% para treinamento, 15\% para validação e 15\% para teste ($N=1.437$) via \texttt{StratifiedGroupKFold} agrupado estritamente por \texttt{lesion\_id}. Artefatos pilosos foram removidos pelo algoritmo DullRazor \cite{lee1997} (filtro morfológico \textit{Black-Hat} $9\times 9$ e \textit{inpainting} de Telea) após recorte central 1:1 ($224 \times 224$ pixels). Extraíram-se 30 descritores clínicos inspirados na regra ABCD \cite{nachbar1994}: médias cromáticas RGB e HSV (6), matriz de coocorrência GLCM \cite{haralick1973} (4) e padrões binários locais uniformes LBP \cite{ojala2002} (13), além de segmentação adaptativa de Otsu \cite{otsu1979} e 7 Momentos Invariantes de Hu \cite{hu1962} em escala logarítmica. Avaliou-se inicialmente o classificador \textit{Random Forest} \cite{breiman2001} de forma incremental e ablativa. Em seguida, implementou-se em \texttt{TensorFlow/Keras} uma rede híbrida multimodal que funde o \textit{backbone} \textbf{EfficientNetV2B0} \cite{tan2021} pré-treinado no ImageNet \cite{deng2009} ao ramo tabular ABCD, treinada em duas fases com \textit{Sparse Focal Loss} ($\gamma=2,0$) \cite{lin2017} e amostragem uniforme de classes, comparando-a sob condições equivalentes e múltiplas sementes com os baselines \textbf{ResNet50} \cite{he2016} e \textbf{ConvNeXt-Tiny} \cite{liu2022}.\\
-\noindent\textbf{Resultados:} No baseline \textit{Random Forest}, atributos puramente cromáticos alcançaram 44,0\% de acurácia multiclasse; a adição de textura (GLCM + LBP) elevou a acurácia para 54,9\% (+10,9 p.p.), enquanto a combinação completa de 30 atributos ABCD + DullRazor registrou 53,3\% de acurácia multiclasse e 70,5\% de acurácia balanceada média OvR, limitada pela sobreposição espacial verificada via t-SNE \cite{vandermaaten2008}. O modelo híbrido \textbf{EfficientNetV2B0 Otimizado} superou significativamente todos os baselines ($p < 0,0001$ nos testes de McNemar e \textit{bootstrap} pareado), atingindo \textbf{Acurácia Multiclasse Global de 76,6\%} (IC 95\% via \textit{grouped bootstrap}: 74,4\%--78,7\%), \textbf{Acurácia Média OvR de 93,3\%}, \textbf{Acurácia Balanceada Multiclasse (Recall Macro) de 74,6\%} (IC 95\%: 71,2\%--77,8\%), \textbf{F1-Score Macro de 0,646}, \textbf{MCC Macro OvR de 0,603}, \textbf{ROC-AUC Macro de 0,949} e \textbf{PR-AUC Macro de 0,670}, com \textit{Brier Score} de 0,284 e ECE de 0,068 (6,8\%).\\
-\noindent\textbf{Conclusão:} Sob protocolo estrito sem vazamento por lesão, a fusão multimodal com a EfficientNetV2B0 oferece desempenho preditivo e eficiência computacional superiores ($6,10 \times 10^6$ parâmetros totais). A auditoria dos falsos negativos de melanoma, mapas Grad-CAM e testes de perturbação fotométrica fundamentam o potencial de rastreamento do método e delimitam os requisitos para futura validação clínica multicêntrica.
+\noindent\textbf{Contexto e Objetivo:} O auxílio computadorizado ao diagnóstico dermatológico (\textit{Computer-Aided Diagnosis} -- CAD) exige elevada sensibilidade na detecção de malignidades letais e rigoroso isolamento metodológico para evitar vieses otimistas decorrentes de múltiplas capturas de uma mesma lesão. Este estudo investiga a progressão desde descritores dermoscópicos artesanais interpretáveis até uma arquitetura híbrida multimodal de \textit{Deep Learning} no benchmark de sete classes HAM10000 \cite{tschandl2018}, abordando prevenção de vazamento de dados (\textit{data leakage}) por lesão, desbalanceamento severo, calibração probabilística e otimização clínica de limiares de decisão.\\
+\noindent\textbf{Métodos:} Todas as 13.354 imagens dermoscópicas distribuídas em 7.470 lesões únicas (\texttt{lesion\_id}) do repositório padronizado HAM10000 (\texttt{marmal88/skin\_cancer}) foram particionadas em 69,8\% para treinamento ($N=9.326$; 5.231 lesões), 14,8\% para validação ($N=1.975$; 1.120 lesões) e 15,4\% para teste isolado ($N=2.053$; 1.119 lesões) via \texttt{StratifiedGroupKFold} de 20 folds agrupado estritamente por \texttt{lesion\_id}, assegurando interseção nula de lesões entre partições. Artefatos pilosos foram removidos pelo algoritmo DullRazor \cite{lee1997} (filtro morfológico \textit{Black-Hat} $9\times 9$ e \textit{inpainting} de Telea \cite{telea2004}) após recorte central 1:1 ($224 \times 224$ pixels). Extraiu-se um vetor clínico de 30 atributos codificando a regra ABCD \cite{nachbar1994} --- médias cromáticas RGB e HSV (6), matriz de coocorrência GLCM \cite{haralick1973} (4), padrões binários locais uniformes LBP \cite{ojala2002} (13) e 7 Momentos Invariantes de Hu \cite{hu1962} em escala logarítmica sobre máscara de Otsu \cite{otsu1979}, reduzidos a 27 atributos ativos de variância não-nula via \texttt{VarianceThreshold} livre de vazamento --- avaliado incrementalmente com \textit{Random Forest} \cite{breiman2001} e reamostragem \texttt{SMOTEENN}. Em seguida, treinou-se em \texttt{TensorFlow/Keras} uma arquitetura híbrida que funde o \textit{backbone} \textbf{EfficientNetV2B0} \cite{tan2021} pré-treinado no ImageNet \cite{deng2009} ao ramo tabular ABCD em duas fases com \textit{Sparse Focal Loss} ($\gamma=2{,}0$) \cite{lin2017} e amostragem uniforme de classes ($1/7$), comparando-a sob múltiplas sementes aleatórias ($\{42, 100, 2024\}$) contra \textbf{EfficientNetV2B0} puramente visual, \textbf{ResNet50} \cite{he2016} e \textbf{ConvNeXt-Tiny} \cite{liu2022}. Limiares de decisão por classe ($\theta_k$) e \textit{Temperature Scaling} ($T$) foram calibrados exclusivamente na validação.\\
+\noindent\textbf{Resultados:} No baseline \textit{Random Forest}, descritores puramente cromáticos alcançaram 61,4\% de acurácia multiclasse (24,8\% de Recall Macro); a inclusão de textura (GLCM + LBP) elevou a acurácia para 70,2\% (+8,8 pontos percentuais, 33,0\% de Recall Macro), enquanto a configuração ABCD completa + DullRazor atingiu 70,9\% de acurácia multiclasse (91,7\% de acurácia média OvR, 33,3\% de Recall Macro, ROC-AUC Macro de 0,887), e o uso de \texttt{SMOTEENN} no treino elevou o Recall Macro para 42,1\% (55,9\% de Recall em Melanoma). Na avaliação multi-seed de aprendizado profundo sob inferência \texttt{argmax} padrão, a fusão do ramo tabular ABCD à \textbf{EfficientNetV2B0} elevou o Recall Macro de $55{,}1\% \pm 1{,}3\%$ (apenas visual) para $\mathbf{60{,}5\% \pm 2{,}7\%}$ ($+5{,}3$ p.p.), a Acurácia Multiclasse de $68{,}7\% \pm 1{,}2\%$ para $\mathbf{69{,}8\% \pm 2{,}0\%}$ (91,4\% de Acurácia Média OvR), o F1-Score Macro de $0{,}487 \pm 0{,}011$ para $\mathbf{0{,}518 \pm 0{,}025}$ e o ROC-AUC Macro para $\mathbf{0{,}927 \pm 0{,}004}$, superando a \textbf{ConvNeXt-Tiny} ($68{,}8\% \pm 2{,}4\%$ de acurácia, $57{,}6\% \pm 2{,}2\%$ de Recall Macro) com $4{,}6\times$ menos parâmetros, enquanto o baseline \textbf{ResNet50} ($3{,}9\times$ maior) obteve o maior desempenho geral não calibrado ($71{,}0\% \pm 2{,}2\%$ de acurácia, $64{,}2\% \pm 0{,}8\%$ de Recall Macro, ROC-AUC de $0{,}935 \pm 0{,}003$). A otimização clínica de limiares ($\theta_k$) na \textbf{EfficientNetV2B0 Híbrida} deslocou a operação para um regime de triagem de alta sensibilidade, elevando o \textbf{Recall de Melanoma de $47{,}6\% \pm 5{,}3\%$ para $84{,}3\% \pm 2{,}8\%$ entre sementes} e atingindo \textbf{86,1\% na semente primária} ($205/238$ melanomas detectados; IC 95\% via \textit{grouped bootstrap}: 80,4\%--91,3\%), acompanhado de 77,3\% de Recall em Lesões Vasculares e 73,0\% em Carcinoma Basocelular, mediante compromisso na acurácia multiclasse global (59,0\%, IC 95\%: 55,6\%--62,2\%; Acurácia Média OvR: 88,3\%) pelo encaminhamento conservador de nevos suspeitos. O \textit{Temperature Scaling} ($T=0{,}82$) reduziu o ECE de 6,55\% (Brier Score 0,4161) para \textbf{ECE = 3,26\% (Brier Score 0,4114)}.\\
+\noindent\textbf{Conclusão:} Sob protocolo estrito livre de vazamento por lesão, a fusão multimodal ABCD aprimora consistentemente representações convolucionais compactas, enquanto a calibração de limiares e de temperatura oferece um mecanismo transparente para equilibrar acurácia multiclasse geral, rastreamento de melanoma de alta sensibilidade e robustez a perturbações fotométricas.
+
+\vspace{0.6em}
+\noindent\textbf{Palavras-chave:} Classificação de Câncer de Pele; HAM10000; Dermatoscopia; EfficientNetV2B0; Deep Learning Multimodal; Regra ABCD; Calibração de Limiares; Prevenção de Vazamento de Dados.
 \end{abstract}
 
-\section{Introdução e Contribuições Científicas}
-A detecção precoce do câncer de pele constitui uma prioridade global em saúde pública \cite{sung2021, siegel2024}. Embora neoplasias não-melanoma, como o carcinoma basocelular (BCC) e lesões pré-malignas como as ceratoses actínicas (AKIEC), apresentem maior incidência, o melanoma cutâneo (MEL) responde pela vasta maioria dos óbitos dermatológicos devido ao seu elevado potencial metastático \cite{rigel2010}. Quando identificado em estágio inicial por dermatoscopia, o melanoma apresenta taxa de sobrevida em cinco anos superior a 95\% \cite{tschandl2018}. Contudo, a interpretação visual de imagens dermoscópicas é complexa e sujeita à variabilidade interobservador, motivando sistemas computadorizados de apoio à decisão clínica (\textit{Computer-Aided Diagnosis} -- CAD) \cite{esteva2017, haenssle2018}.
+%% ============================================================================
+%% 1. INTRODUÇÃO
+%% ============================================================================
+\section{Introdução}
+As neoplasias cutâneas representam a classe mais prevalente de cânceres humanos em escala global \cite{sung2021, siegel2024}. Embora cânceres de pele não-melanoma, como o carcinoma basocelular (BCC) e lesões precursoras escamosas como as ceratoses actínicas (AKIEC), respondam pela maior parte da incidência clínica, o melanoma cutâneo (MEL) permanece responsável pela vasta maioria dos óbitos dermatológicos devido ao seu rápido potencial metastático \cite{rigel2010}. A detecção precoce via inspeção dermatoscópica eleva a sobrevida em cinco anos do melanoma para mais de 95\%, ao passo que o diagnóstico tardio acarreta prognóstico severo \cite{Kittler2002, tschandl2018}. Entretanto, a interpretação visual de imagens dermoscópicas está sujeita a expressiva variabilidade interobservador, motivando o desenvolvimento de sistemas confiáveis de auxílio computadorizado ao diagnóstico (\textit{Computer-Aided Diagnosis} -- CAD) \cite{esteva2017, haenssle2018}.
 
-Na literatura sobre a base pública HAM10000 \cite{tschandl2018}, auditorias metodológicas recentes conduzidas por Cassidy et al. \cite{cassidy2022} e Bissoto et al. \cite{bissoto2020} demonstraram que grande parte dos trabalhos publicados incorre em três fragilidades críticas: (i) particionamento aleatório no nível da imagem (sem agrupar por \texttt{lesion\_id}), o que provoca vazamento de dados (\textit{data leakage}) de visões duplicadas da mesma lesão entre treino e teste e infla artificialmente a acurácia para $>90\%$; (ii) confusão conceitual entre a acurácia binária média \textit{One-vs-Rest} ($\operatorname{Acc}_{\text{OvR}}$) e a acurácia multiclasse exata ($\operatorname{Acc}_{\text{multi}}$); e (iii) ausência de avaliação de calibração probabilística, intervalos de confiança agrupados e testes estatísticos pareados.
-
-As contribuições científicas deste trabalho são quatro:
+A classificação multiclasse automática em repositórios dermoscópicos como o HAM10000 \cite{tschandl2018} impõe quatro desafios interligados de processamento de sinais biomédicos:
 \begin{enumerate}
-    \item \textbf{Protocolo Estrito Agrupado por Lesão e Desambiguação Algébrica de Métricas:} Garantia de isolamento absoluto de \texttt{lesion\_id} entre treino (70\%), validação (15\%) e teste (15\%), acompanhada da formalização matemática da relação entre acurácia multiclasse e acurácia média OvR.
-    \item \textbf{Avaliação Incremental e Ablação de Atributos Artesanais:} Quantificação do impacto individual de descritores cromáticos (RGB/HSV), texturais (GLCM/LBP), morfológicos (Otsu + Momentos de Hu) e da remoção de pelos (DullRazor) em um classificador \textit{Random Forest}.
-    \item \textbf{Arquitetura Híbrida Multimodal e Benchmarking Comparativo Multi-Seed:} Fusão tardia entre o extrator visual \textbf{EfficientNetV2B0} \cite{tan2021} e o vetor clínico de 30 atributos ABCD em \texttt{TensorFlow/Keras}, comparada sob condições idênticas e múltiplas sementes aleatórias contra \textbf{ResNet50} \cite{he2016}, \textbf{ConvNeXt-Tiny} \cite{liu2022} e a versão puramente visual da EfficientNetV2B0, incluindo análise de custo computacional.
-    \item \textbf{Otimização Clínica de Limiares, Calibração e Auditoria de Erros:} Distinção formal entre calibração probabilística (\textit{Brier Score} e ECE \cite{guo2017}) e ajuste pós-treino de limiares ($\theta_k$), complementada por análise aprofundada dos falsos negativos de melanoma, explicabilidade visual via \textbf{Grad-CAM} \cite{selvaraju2017} e avaliação de robustez a perturbações fotométricas.
+    \item \textbf{Artefatos de Aquisição:} Hastes pilosas cutâneas, marcações de régua e bolhas de ar ocluem redes pigmentares e distorcem as bordas da lesão \cite{lee1997, celebi2019}.
+    \item \textbf{Desbalanceamento Extremo de Classes:} Nevos melanocíticos benignos (\texttt{NV}) representam aproximadamente 66,9\% da base, superando categorias raras como dermatofibroma (\texttt{DF}, 1,15\%) e lesões vasculares (\texttt{VASC}, 1,42\%) em proporção superior a 45:1 \cite{tschandl2018}.
+    \item \textbf{Assimetria Clínica nos Custos de Erro:} Um falso negativo (FN) em melanoma retarda a excisão cirúrgica potencialmente curativa, enquanto um falso positivo (FP) conduz a uma biópsia confirmatória --- um compromisso clinicamente aceitável em triagem \cite{codella2019}.
+    \item \textbf{Vazamento de Dados no Nível da Lesão na Literatura:} O HAM10000 foi adquirido a partir de 7.470 lesões únicas (\texttt{lesion\_id}), o que significa que múltiplas imagens correspondem a capturas sequenciais ou ampliadas da mesma lesão física. Estudos que realizam divisão aleatória ingênua no nível da imagem alocam visões da mesma lesão simultaneamente no treino e no teste, inflando artificialmente as acurácias reportadas para além de 90\% \cite{cassidy2022, maron2019}.
 \end{enumerate}
 
-\section{Revisão da Literatura}
-Sistemas clássicos de dermatoscopia computacional traduzem regras semióticas --- como a regra ABCD de Stolz \cite{nachbar1994} e o \textit{7-point checklist} \cite{argenziano1998} --- em pipelines de remoção de artefatos pilosos via DullRazor \cite{lee1997}, segmentação por limiarização de Otsu \cite{otsu1979} e extração de descritores de cor, textura GLCM \cite{haralick1973}, LBP \cite{ojala2002} e Momentos Invariantes de Hu \cite{hu1962} \cite{celebi2007, barata2014, barata2018}. Embora ofereçam transparência clínica, descritores artesanais sofrem degradação diante da alta heterogeneidade morfológica de melanomas amelanóticos e ceratoses pigmentadas.
+Historicamente, sistemas CAD dermoscópicos apoiaram-se em descritores artesanais inspirados na semiótica clínica, notadamente a regra ABCD (\textit{Assimetria, Borda, Cor, Diâmetro}) \cite{nachbar1994}, combinada a operadores de textura como Matrizes de Coocorrência de Níveis de Cinza (GLCM) \cite{haralick1973}, Padrões Binários Locais (LBP) \cite{ojala2002} e descritores morfológicos como os Momentos Invariantes de Hu \cite{hu1962}, classificados via \textit{Random Forests} \cite{breiman2001}. Em contrapartida, redes neurais convolucionais profundas (CNNs) modernas como ResNet \cite{he2016}, ConvNeXt \cite{liu2022} e EfficientNetV2 \cite{tan2021}, bem como Vision Transformers (ViT) \cite{dosovitskiy2021, liu2021swin}, aprendem representações hierárquicas diretamente dos pixels via \textit{Transfer Learning} a partir do ImageNet \cite{deng2009}.
 
-Com a introdução do benchmark HAM10000 \cite{tschandl2018} e dos desafios ISIC \cite{codella2019, tschandl2020}, redes neurais convolucionais profundas (CNNs) como ResNet50 \cite{he2016, maron2019}, DenseNet \cite{huang2017}, EfficientNet \cite{tan2019, tan2021} e ConvNeXt \cite{liu2022}, além de Vision Transformers (ViT e Swin Transformer) \cite{dosovitskiy2021, liu2021swin, xin2022, aladhadh2022}, consolidaram-se como o estado da arte via \textit{Transfer Learning}. Abordagens híbridas multimodais que combinam representações convolucionais com vetores tabulares clínicos ou radiômicos têm demonstrado ganhos consistentes em classes minoritárias \cite{yap2018, pacheco2020, ningrum2021}. Contudo, conforme demonstrado por Cassidy et al. \cite{cassidy2022}, comparações justas exigem controle rigoroso de \texttt{lesion\_id}, validação estatística pareada \cite{demvsar2006} e verificação de calibração \cite{guo2017}.
+Em vez de tratar a engenharia artesanal de atributos e o aprendizado profundo como paradigmas desconectados, este trabalho apresenta uma investigação experimental sistemática e livre de vazamento comparando engenharia progressiva de atributos, ablação de componentes e aprendizado profundo multimodal híbrido sob partições estritamente idênticas agrupadas por lesão. As principais contribuições científicas deste estudo são quatro:
+\begin{enumerate}
+    \item \textbf{Protocolo Estrito Agrupado por Lesão e Desambiguação Algébrica de Métricas:} Impomos uma partição de treino/validação/teste (70\%/15\%/15\%) agrupada por \texttt{lesion\_id} com sobreposição zero ($N_{\text{total}} = 13.354$ imagens em 7.470 lesões únicas; $N_{\text{teste}} = 2.053$ imagens em 1.119 lesões) e formalizamos matematicamente a identidade que vincula a acurácia multiclasse global à acurácia binária média \textit{One-vs-Rest} (OvR), prevenindo distorções otimistas sob forte desbalanceamento.
+    \item \textbf{Engenharia Incremental de Atributos e Ablação de Componentes:} Quantificamos a contribuição marginal e os compromissos de estágios cromáticos (RGB/HSV), texturais (GLCM/LBP), morfológicos (Otsu + Momentos de Hu), de remoção de pelos (DullRazor) e de reamostragem sintética (\texttt{SMOTEENN}) em um baseline \textit{Random Forest}.
+    \item \textbf{Transfer Learning Multimodal Híbrido e Benchmarking Multi-Seed:} Fundimos o \textit{backbone} \textbf{EfficientNetV2B0} pré-treinado no ImageNet aos 27 atributos clínicos ABCD ativos sob \textit{Sparse Focal Loss} e amostragem balanceada de minilotes, comparando-o contra \textbf{EfficientNetV2B0} puramente visual, \textbf{ResNet50} e \textbf{ConvNeXt-Tiny} em múltiplas sementes aleatórias ($\{42, 100, 2024\}$) com testes estatísticos pareados e perfilamento de tempo e memória em hardware.
+    \item \textbf{Otimização Clínica de Limiares, Calibração via Temperature Scaling e Auditoria de Erros:} Separamos formalmente a calibração probabilística (\textit{Brier Score}, ECE, \textit{Temperature Scaling}) do ajuste pós-treino de limiares por classe ($\theta_k$), demonstrando como a ponderação clínica de limiares converte o modelo híbrido em um sistema de triagem de melanoma com 86,1\% de sensibilidade, apoiado por auditoria clínica dos falsos negativos de melanoma, explicabilidade Grad-CAM e testes de robustez a perturbações fotométricas.
+\end{enumerate}
 
+%% ============================================================================
+%% 2. TRABALHOS RELACIONADOS
+%% ============================================================================
+\section{Trabalhos Relacionados}
+Os primeiros sistemas CAD dermoscópicos traduziram heurísticas clínicas --- como a regra ABCD de Stolz \cite{nachbar1994} e a lista de 7 pontos (\textit{7-point checklist}) \cite{argenziano1998} --- em pipelines quantitativos compostos por pré-processamento (ex.: remoção de pelos DullRazor \cite{lee1997}), segmentação de lesão via limiarização de Otsu \cite{otsu1979} e extração de descritores colorimétricos, GLCM \cite{haralick1973} e LBP \cite{ojala2002} \cite{celebi2007, barata2014}. Embora interpretáveis, atributos artesanais enfrentam limitações diante da elevada variabilidade intraclasse de melanomas amelanóticos, carcinomas basocelulares pigmentados e ceratoses seborreicas \cite{barata2018}.
+
+Após o marco estabelecido por Esteva et al. \cite{esteva2017} e a publicação da base HAM10000 por Tschandl et al. \cite{tschandl2018} nos desafios ISIC \cite{codella2019, tschandl2020}, o \textit{Transfer Learning} profundo tornou-se o paradigma dominante. Diversos estudos exploraram ResNet50 \cite{he2016}, DenseNet201 \cite{huang2017}, MobileNetV2 \cite{sandler2018}, EfficientNet \cite{tan2019, tan2021}, ConvNeXt \cite{liu2022} e Vision Transformers \cite{dosovitskiy2021, aladhadh2022, xin2022} na classificação das sete classes do HAM10000. A fusão multimodal combinando embeddings visuais de CNNs a metadados clínicos ou descritores radiômicos artesanais também demonstrou ganhos na discriminação de classes minoritárias \cite{yap2018, pacheco2020, ningrum2021}.
+
+Todavia, auditorias metodológicas críticas conduzidas por Cassidy et al. \cite{cassidy2022} e Bissoto et al. \cite{bissoto2020} revelaram que grande parte dos artigos publicados sobre o HAM10000 incorre em três falhas recorrentes: (i) realização de divisões aleatórias no nível da imagem ou aplicação de sobreamostragem sintética (ex.: SMOTE) antes do particionamento, vazando vistas de um mesmo \texttt{lesion\_id} para o conjunto de teste; (ii) reporte da acurácia média binária \textit{One-vs-Rest} ($\sim 88\text{--}95\%$) como se fosse acurácia multiclasse global; e (iii) omissão de intervalos de confiança, métricas de calibração probabilística (ECE/Brier) \cite{guo2017} e testes de hipóteses estatísticos pareados \cite{demvsar2006}. Nossa metodologia foi desenhada especificamente para sanar essas lacunas.
+
+%% ============================================================================
+%% 3. MATERIAIS E MÉTODOS
+%% ============================================================================
 \section{Materiais e Métodos}
 
-\subsection{Base de Dados e Prevenção Estrita de Vazamento (\texttt{lesion\_id})}
-Utilizou-se a base pública HAM10000 \cite{tschandl2018} (ingerida via repositório padronizado \texttt{marmal88/skin\_cancer}), composta por $N = 10.015$ imagens dermoscópicas distribuídas em 7.470 lesões únicas (\texttt{lesion\_id}) e 7 categorias diagnósticas: \textit{actinic keratoses} (AKIEC, 327), \textit{basal cell carcinoma} (BCC, 514), \textit{benign keratosis-like lesions} (BKL, 1.099), \textit{dermatofibroma} (DF, 115), \textit{melanocytic nevi} (NV, 6.705), \textit{melanoma} (MEL, 1.113) e \textit{vascular lesions} (VASC, 142).
+\subsection{Base de Dados e Particionamento Agrupado por Lesão Livre de Vazamento}
+Utilizou-se o benchmark HAM10000 (\textit{Human Against Machine with 10000 training images}) \cite{tschandl2018} ingerido via repositório padronizado Hugging Face \texttt{marmal88/skin\_cancer} (concatenando todas as partições disponíveis no repositório: 9.577 amostras de treino, 2.492 de validação e 1.285 de teste para assegurar cobertura integral antes do agrupamento rigoroso por lesão). Isso resultou em $N_{\text{total}} = 13.354$ imagens dermoscópicas RGB distribuídas em \textbf{7.470 lesões únicas (\texttt{lesion\_id})} e sete categorias diagnósticas:
+\begin{itemize}
+    \item \textit{Actinic Keratoses and Intraepithelial Carcinoma} (\texttt{AKIEC}): 439 imagens (3,29\%) em 228 lesões únicas;
+    \item \textit{Basal Cell Carcinoma} (\texttt{BCC}): 678 imagens (5,08\%) em 327 lesões únicas;
+    \item \textit{Benign Keratosis-like Lesions} (\texttt{BKL}): 1.465 imagens (10,97\%) em 727 lesões únicas;
+    \item \textit{Dermatofibroma} (\texttt{DF}): 154 imagens (1,15\%) em 73 lesões únicas;
+    \item \textit{Melanoma} (\texttt{MEL}): 1.500 imagens (11,23\%) em 614 lesões únicas;
+    \item \textit{Melanocytic Nevi} (\texttt{NV}): 8.929 imagens (66,86\%) em 5.403 lesões únicas;
+    \item \textit{Vascular Lesions} (\texttt{VASC}): 189 imagens (1,42\%) em 98 lesões únicas.
+\end{itemize}
+Os rótulos padrão-ouro no HAM10000 foram estabelecidos via histopatologia ($>50\%$), acompanhamento digital longitudinal, microscopia confocal \textit{in vivo} ou consenso de especialistas \cite{tschandl2018}.
 
-Os dados foram particionados nas proporções de \textbf{70\% para treinamento}, \textbf{15\% para validação} e \textbf{15\% para teste} ($N_{\text{teste}} = 1.437$ imagens) utilizando \texttt{StratifiedGroupKFold} agrupado estritamente por \texttt{lesion\_id} e estratificado por classe diagnóstica. Asserções programáticas no código garantem interseção nula de lesões entre as partições ($\mathcal{L}_{\text{treino}} \cap \mathcal{L}_{\text{val}} = \varnothing$, $\mathcal{L}_{\text{treino}} \cap \mathcal{L}_{\text{teste}} = \varnothing$ e $\mathcal{L}_{\text{val}} \cap \mathcal{L}_{\text{teste}} = \varnothing$). A seleção de variância (\texttt{VarianceThreshold}), a padronização $Z$-score (\texttt{StandardScaler}), os pesos de classe e o reamostrador \texttt{SMOTEENN} foram ajustados (\texttt{fit}) \textbf{exclusivamente sobre o conjunto de treinamento}. Todas as decisões de seleção de modelos (\textit{Early Stopping}, redução de taxa de aprendizado e calibração dos limiares $\theta_k$) utilizaram \textbf{apenas o conjunto de validação}, mantendo o conjunto de teste totalmente isolado (\textit{hold-out}).
+Para impedir o vazamento de dados no nível da lesão, o conjunto foi particionado por meio de um \texttt{StratifiedGroupKFold} de 20 folds (com embaralhamento ativo e semente mestre $= 42$) agrupado estritamente por \texttt{lesion\_id} e estratificado por classe diagnóstica, alocando 14 folds (70\%) para Treinamento, 3 folds (15\%) para Validação e 3 folds (15\%) para Teste Isolado (\textit{Hold-Out}):
+\begin{itemize}
+    \item \textbf{Conjunto de Treinamento:} $N_{\text{treino}} = 9.326$ imagens (69,8\%) em 5.231 lesões únicas;
+    \item \textbf{Conjunto de Validação:} $N_{\text{val}} = 1.975$ imagens (14,8\%) em 1.120 lesões únicas;
+    \item \textbf{Conjunto de Teste (\textit{Hold-Out}):} $N_{\text{teste}} = 2.053$ imagens (15,4\%) em 1.119 lesões únicas.
+\end{itemize}
+Asserções programáticas verificaram interseção nula dos conjuntos de \texttt{lesion\_id} entre as três partições:
+\begin{equation}
+    \mathcal{L}_{\text{treino}} \cap \mathcal{L}_{\text{val}} = \varnothing, \quad
+    \mathcal{L}_{\text{treino}} \cap \mathcal{L}_{\text{teste}} = \varnothing, \quad
+    \mathcal{L}_{\text{val}} \cap \mathcal{L}_{\text{teste}} = \varnothing
+\end{equation}
+Toda a seleção de atributos por variância (\texttt{VarianceThreshold}), padronização $Z$-score (\texttt{StandardScaler}), ponderação de classes e reamostragem sintética (\texttt{SMOTEENN}) foram ajustadas (\texttt{fit}) \textbf{estritamente na partição de treinamento}. A seleção de modelos (\textit{early stopping}, redução de taxa de aprendizado) e a calibração pós-treino de limiares e temperatura ($\theta_k, T$) foram conduzidas \textbf{exclusivamente na partição de validação}, mantendo o conjunto de teste ($N_{\text{teste}} = 2.053$) completamente isolado até a avaliação final.
 
-\subsection{Pré-processamento (Recorte Central 1:1 e DullRazor) e Extração dos 30 Atributos ABCD}
-Em conformidade exata com o código-fonte (\texttt{eda\_pca\_skincancer.ipynb}), cada imagem passou por recorte central quadrado ($\min(W, H)$) para preservar a razão de aspecto 1:1 e a geometria circular da lesão, seguido de redimensionamento bilinear para $224 \times 224$ pixels. Para remoção de artefatos pilosos, aplicou-se o algoritmo \textbf{DullRazor} \cite{lee1997}: conversão para escala de cinza, filtragem morfológica \textit{Black-Hat} com elemento estruturante retangular $9 \times 9$, binarização da máscara de pelos ($\text{limiar} > 10$) e restauração via \textit{inpainting} de Telea (\texttt{cv2.INPAINT\_TELEA}, raio $= 1$ px) \cite{telea2004}.
-
-A partir das imagens processadas, extraiu-se um vetor clínico-radiômico de \textbf{30 atributos contínuos} ($\mathbf{f} \in \mathbb{R}^{30}$) estruturado em três módulos:
+\subsection{Pré-processamento de Imagens e Remoção de Pelos (DullRazor)}
+Cada imagem dermoscópica passou inicialmente por recorte central quadrado 1:1 ($\min(W, H)$) para preservar a razão de aspecto nativa e a morfologia circular da lesão cutânea, seguido de redimensionamento bilinear para $224 \times 224$ pixels. Para atenuar hastes pilosas escuras que corrompem descritores de textura e borda, implementou-se o algoritmo \textbf{DullRazor} \cite{lee1997}:
 \begin{enumerate}
-    \item \textbf{Módulo de Cor (C -- 6 atributos):} Médias espaciais dos 3 canais do espaço RGB normalizado e dos 3 canais do espaço HSV (\textit{Hue, Saturation, Value}), desacoplando a intensidade luminosa da cromaticidade.
-    \item \textbf{Módulo de Borda e Textura (B -- 17 atributos):}
+    \item Conversão da imagem RGB para escala de cinza de 8 bits ($I_{\text{cinza}}$).
+    \item Filtragem morfológica \textbf{Black-Hat} com elemento estruturante retangular $9 \times 9$ ($B_{9\times 9}$): $I_{\text{bh}} = (I_{\text{cinza}} \bullet B_{9\times 9}) - I_{\text{cinza}}$, isolando estruturas tubulares finas e escuras.
+    \item Limiarização binária ($I_{\text{bh}} > 10$) para obtenção da máscara de oclusão pilosa $M_{\text{pelo}}$.
+    \item Restauração por marcha rápida (\textit{fast marching}) dos pixels ocluídos via algoritmo de \textit{inpainting} de Telea (\texttt{cv2.INPAINT\_TELEA}, raio $= 1$ px) \cite{telea2004}.
+\end{enumerate}
+
+\subsection{Extração de Atributos Clínicos Artesanais (30 Descritores ABCD $\to$ 27 Ativos)}
+Para traduzir a semiótica dermatológica em uma representação tabular compacta, extraiu-se um vetor inicial de 30 atributos contínuos $\mathbf{f}_{\text{bruto}} \in \mathbb{R}^{30}$ em $24{,}76\text{ ms/imagem}$, estruturado em três módulos clínicos (em correspondência exata com \texttt{eda\_pca\_skincancer.ipynb}):
+\begin{enumerate}
+    \item \textbf{Módulo Cromático (C --- 6 descritores):} Médias espaciais de intensidade de pixels nos três canais RGB normalizados ($R, G, B \in [0, 1]$) e nos três canais HSV (\textit{Hue, Saturation, Value}), desacoplando a cromaticidade da intensidade de iluminação do dermatoscópio.
+    \item \textbf{Módulo de Borda e Textura (B --- 17 descritores):}
     \begin{itemize}
-        \item \textit{Matriz de Coocorrência GLCM \cite{haralick1973} (4 atributos):} Calculada em 256 níveis de cinza ($d=1$ pixel, $\theta=0^\circ$, simétrica e normalizada), extraindo-se \textit{Contraste}, \textit{Homogeneidade}, \textit{Energia} e \textit{Correlação}.
-        \item \textit{Padrões Binários Locais Uniformes -- LBP \cite{ojala2002} (13 atributos):} Operador circular $\text{LBP}_{P=8, R=1}^{\text{uniform}}$ quantizado em um histograma normalizado de densidade de 13 intervalos (\textit{bins}).
+        \item \textit{GLCM de Haralick (4 descritores):} A partir da matriz de coocorrência de 256 níveis de cinza calculada na distância $d=1$ pixel e ângulo $\theta=0^\circ$ (simétrica e normalizada) \cite{haralick1973}, extraíram-se \textit{Contraste}, \textit{Homogeneidade}, \textit{Energia} e \textit{Correlação}.
+        \item \textit{Padrões Binários Locais Uniformes (13 intervalos de histograma):} Utilizando o operador circular $\text{LBP}_{P=8, R=1}^{\text{uniform}}$ \cite{ojala2002}, calculou-se um histograma de densidade normalizado de 13 intervalos (\texttt{bins=np.arange(0, 14), range=(0, 13)}) capturando padrões microtexturais (pontos, áreas planas, bordas e cantos).
     \end{itemize}
-    \item \textbf{Módulo de Assimetria e Forma (A -- 7 atributos):} Segmentação automática do núcleo da lesão via limiarização adaptativa de Otsu \cite{otsu1979} (com correção de polaridade de fundo) e extração dos \textbf{7 Momentos Invariantes de Hu} ($h_1, \dots, h_7$) \cite{hu1962}, estabilizados por transformação logarítmica com sinal:
+    \item \textbf{Módulo de Assimetria e Morfologia (A --- 7 descritores):} O núcleo da lesão foi segmentado automaticamente da imagem em tons de cinza via limiarização adaptativa de Otsu \cite{otsu1979} (com inversão de polaridade quando o canto superior esquerdo $= 1$, garantindo fundo $= 0$). A partir da máscara binária resultante, calcularam-se os sete \textbf{Momentos Invariantes de Hu} ($h_1, \dots, h_7$) \cite{hu1962} invariantes a escala, translação e rotação, estabilizados por transformação logarítmica com sinal:
     \begin{equation}
         \tilde{h}_i = -\operatorname{sgn}(h_i) \log_{10}\!\left(|h_i| + 10^{-12}\right), \quad i \in \{1, \dots, 7\}
     \end{equation}
 \end{enumerate}
+O ajuste do filtro \texttt{VarianceThreshold} estritamente sobre $\mathbf{f}_{\text{treino}}$ removeu automaticamente os 3 intervalos superiores de variância zero do histograma LBP (uma vez que o LBP uniforme com $P=8$ popula exatamente $P+2=10$ estados ativos em $\{0, \dots, 9\}$), resultando em $N_{\text{tabular}} = \mathbf{27}$ descritores ativos, os quais foram padronizados via \texttt{StandardScaler} ($Z$-score) ajustado exclusivamente no conjunto de treinamento.
 
-\subsection{Especificação do Baseline Random Forest}
-O classificador \textit{Random Forest} \cite{breiman2001} (\texttt{scikit-learn} \cite{pedregosa2011}) foi configurado com 500 árvores (\texttt{n\_estimators=500}), profundidade máxima \texttt{max\_depth=20}, \texttt{min\_samples\_split=5}, \texttt{min\_samples\_leaf=2}, critério de impureza de Gini, $\texttt{max\_features}=\sqrt{M}$ e ponderação inversamente proporcional às frequências das classes no treino (\texttt{class\_weight='balanced'}). Avaliou-se a progressão incremental: Etapa A (Cor: 6 atributos), Etapa B (Cor + Textura: 23 atributos) e Etapa C (Configuração Completa ABCD + DullRazor: 30 atributos), além do estudo de ablação isolando o filtro DullRazor e os 7 Momentos de Hu.
+\subsection{Classificador Baseline: Random Forest Progressivo e Protocolo de Ablação}
+O baseline interpretável utiliza o classificador \textbf{Random Forest} \cite{breiman2001} (\texttt{scikit-learn} \cite{pedregosa2011}) configurado com $\texttt{n\_estimators}=500$, $\texttt{max\_depth}=20$, $\texttt{min\_samples\_split}=5$, $\texttt{min\_samples\_leaf}=2$, critério de impureza de Gini, $\texttt{max\_features}=\sqrt{M}$ e ponderação sensível ao custo inversamente proporcional às frequências das classes ($\texttt{class\_weight='balanced'}$, $w_k = N_{\text{treino}} / (K \cdot N_{\text{treino}, k})$).
 
-\subsection{Arquitetura Híbrida (EfficientNetV2B0 + ABCD) e Baselines Comparativos}
-O modelo profundo foi implementado em \texttt{TensorFlow 2.x / Keras}, utilizando o \textit{backbone} \textbf{EfficientNetV2B0} \cite{tan2021} pré-treinado no ImageNet-1k \cite{deng2009} (\texttt{include\_top=False, weights='imagenet', include\_preprocessing=True}, $5{,}92 \times 10^6$ parâmetros no extrator visual). A arquitetura híbrida recebe duas entradas simultâneas:
+Para quantificar o efeito de cada componente, executou-se uma sequência progressiva e ablativa de sete estágios no conjunto de teste ($N_{\text{teste}} = 2.053$): (i) Apenas Cor (6 atributos); (ii) Cor + Textura sem DullRazor (23 atributos); (iii) Cor + Textura com DullRazor (23 atributos); (iv) ABCD Completo sem DullRazor (30 atributos); (v) Baseline RF Completo (ABCD Completo + DullRazor, 30 atributos); (vi) Baseline RF + \texttt{SMOTEENN} (sobreamostragem sintética de minorias + limpeza por vizinhos mais próximos aplicada estritamente dentro do conjunto de treinamento); e (vii) Baseline RF Otimizado (aplicando os limiares pós-treino $\theta_k$ calibrados na validação).
+
+\subsection{Aprendizado Profundo Multimodal Híbrido e Arquiteturas Comparativas}
+Para superar o teto de representação dos descritores artesanais, desenvolveu-se uma rede neural multimodal híbrida em \texttt{TensorFlow 2.x / Keras} baseada no \textit{backbone} \textbf{EfficientNetV2B0} \cite{tan2021} pré-treinado no ImageNet-1k \cite{deng2009}. A EfficientNetV2B0 combina busca de arquitetura neural ciente de treinamento (NAS) e convoluções invertidas fundidas (\texttt{Fused-MBConv}), alcançando alta capacidade de representação com reduzido número de parâmetros.
+
+A arquitetura híbrida processa duas entradas paralelas:
 \begin{enumerate}
-    \item \textbf{Ramo Visual ($224 \times 224 \times 3$):} As imagens passam por aumento de dados compilado em GPU apenas durante o treino (\texttt{RandomFlip} horizontal/vertical, \texttt{RandomRotation} $\pm 15\%$, \texttt{RandomZoom} $\pm 10\%$, \texttt{RandomContrast} $\pm 15\%$ e \texttt{RandomTranslation} $\pm 8\%$), pelo extrator \texttt{EfficientNetV2B0}, \texttt{GlobalAveragePooling2D} ($1280$-D), \texttt{Dropout(0,3)} e projeção densa \texttt{Dense(128, ReLU)}.
-    \item \textbf{Ramo Clínico Tabular ($30$-D):} O vetor ABCD padronizado ($\mathbf{f}$) é processado por uma camada \texttt{Dense(64, ReLU)}.
-    \item \textbf{Cabeça de Fusão Multimodal:} Os vetores latentes visual ($128$-D) e tabular ($64$-D) são concatenados ($192$-D), regularizados via \texttt{Dropout(0,4)} e submetidos à camada classificadora \texttt{Dense(7, Softmax)} em precisão \texttt{float32} ($6{,}10 \times 10^6$ parâmetros totais).
+    \item \textbf{Ramo Visual ($224 \times 224 \times 3$):} As imagens dermoscópicas em $[0, 255]$ passam por aumento de dados compilado em GPU em tempo de execução (\texttt{RandomFlip} horizontal e vertical, \texttt{RandomRotation} $\pm 15\%$, \texttt{RandomZoom} $\pm 10\%$, \texttt{RandomContrast} $\pm 15\%$ e \texttt{RandomTranslation} $\pm 8\%$, ativos apenas no treino), seguido pela camada de pré-processamento nativa da EfficientNetV2 (\texttt{include\_preprocessing=True}), pelo \textit{backbone} convolucional, \texttt{GlobalAveragePooling2D} ($1280$-D), \texttt{Dropout(0,3)} e camada de projeção \texttt{Dense(128, ReLU)}.
+    \item \textbf{Ramo Clínico Tabular ($27$-D ABCD ativos):} O vetor de atributos ABCD padronizado $\mathbf{f} \in \mathbb{R}^{27}$ é processado por uma camada densa \texttt{Dense(64, ReLU)} ($27 \times 64 + 64 = 1.792$ pesos).
+    \item \textbf{Cabeça de Fusão Multimodal Tardia:} Os embeddings visual ($128$-D) e clínico ($64$-D) são concatenados ($192$-D), regularizados via \texttt{Dropout(0,4)} e mapeados em probabilidades de classe $\mathbf{p} \in \Delta^6$ por uma camada \texttt{Dense(7, Softmax)} em precisão \texttt{float32} (sob política global de precisão mista \texttt{mixed\_float16}). A rede híbrida completa totaliza $6.086.423$ parâmetros ($3.800.039$ treináveis durante o ajuste fino).
 \end{enumerate}
 
-O treinamento seguiu um protocolo em \textbf{duas fases (Two-Stage Fine-Tuning)} com lote efetivo global de $B = 32$ imagens, amostragem multiclasse uniforme ($1/7$ por classe via \texttt{sample\_from\_datasets}) e função de perda \textbf{Sparse Focal Loss} \cite{lin2017} ($\gamma = 2{,}0$):
+\subsubsection{Ajuste Fino em Duas Fases, Amostragem Balanceada e Sparse Focal Loss}
+Para prevenir o esquecimento catastrófico dos filtros do ImageNet e contornar a dominância de 66,86\% da classe \texttt{NV}, o treinamento seguiu um currículo em duas fases com tamanho de lote efetivo global de $B = 32$ ($16$ por réplica em $2\times$ GPUs NVIDIA Tesla T4 sob \texttt{tf.distribute.MirroredStrategy}):
 \begin{itemize}
-    \item \textbf{Fase 1 (Aquecimento da Cabeça Multimodal):} Extrator convolucional totalmente congelado, otimizador \texttt{AdamW} \cite{loshchilov2019} com taxa de aprendizado $\eta_1 = 10^{-4}$.
-    \item \textbf{Fase 2 (Ajuste Fino Gradual):} Descongelamento dos 35\% blocos convolucionais superiores (\texttt{block6}, \texttt{block7} e topo) mantendo camadas \texttt{BatchNormalization} congeladas em modo de inferência, com taxa de aprendizado reduzida para $\eta_2 = 10^{-5}$, \texttt{ReduceLROnPlateau} ($\text{fator}=0{,}2$, $\text{paciência}=3$) e \texttt{EarlyStopping} monitorando \texttt{val\_loss}.
+    \item \textbf{Fase 1 (Aquecimento da Cabeça Multimodal, 6 épocas):} O \textit{backbone} convolucional permaneceu totalmente congelado enquanto a cabeça de fusão foi treinada com \texttt{AdamW} \cite{loshchilov2019} ($\eta_1 = 10^{-4}$, decaimento de pesos $= 10^{-4}$, \texttt{EarlyStopping} com paciência $= 4$ sobre \texttt{val\_loss}).
+    \item \textbf{Fase 2 (Ajuste Fino Gradual dos Blocos Superiores, até 16 épocas):} Os 35\% superiores das camadas do \textit{backbone} foram descongelados, mantendo todas as camadas \texttt{BatchNormalization} congeladas em modo de inferência para preservar as estatísticas móveis. O treinamento prosseguiu com taxa de aprendizado reduzida $\eta_2 = 10^{-5}$, \texttt{ReduceLROnPlateau} ($\text{fator}=0{,}2$, $\text{paciência}=3$, $\min\text{LR}=10^{-7}$) e \texttt{EarlyStopping} ($\text{paciência}=6$ na perda de validação, restaurando os melhores pesos).
 \end{itemize}
+Durante o treinamento, fluxos \texttt{tf.data.Dataset} específicos por classe foram amostrados uniformemente com probabilidade $1/K = 1/7$ (\texttt{sample\_from\_datasets}) e otimizados sob a \textbf{Sparse Focal Loss} \cite{lin2017} ($\gamma = 2{,}0$):
+\begin{equation}
+    \mathcal{L}_{\text{Focal}}(y, \mathbf{p}) = -\left(1 - p_y\right)^{\gamma} \log\!\left(\max(p_y, \epsilon)\right), \quad \gamma = 2{,}0
+\end{equation}
+a qual reduz dinamicamente o peso de exemplos bem classificados ($p_y \to 1$) e concentra as atualizações de gradiente em lesões difíceis, minoritárias e limítrofes.
 
-Para atender ao protocolo comparativo (Prioridade 2), treinaram-se sob as mesmas partições, pré-processamento, \textit{Focal Loss} ($\gamma=2{,}0$), orçamento de épocas e múltiplas sementes aleatórias ($\text{Seeds} \in \{42, 100, 2024\}$) três arquiteturas adicionais de referência:
+\subsubsection{Baselines Comparativos de Deep Learning e Protocolo Multi-Seed}
+Para atender aos padrões de benchmarking rigoroso, treinamos e avaliamos três arquiteturas profundas adicionais exatamente sob as mesmas partições agrupadas por lesão ($N_{\text{treino}}=9.326, N_{\text{val}}=1.975, N_{\text{teste}}=2.053$), resolução ($224 \times 224$), pipeline de aumento de dados, amostragem uniforme, \textit{Sparse Focal Loss} ($\gamma=2{,}0$) e orçamento de treinamento em duas fases (6 épocas de aquecimento + 16 de ajuste fino) em múltiplas sementes aleatórias ($\text{Seeds} \in \{42, 100, 2024\}$):
 \begin{enumerate}
-    \item \textbf{ResNet50 \cite{he2016}:} Rede residual clássica de 50 camadas ($23{,}85 \times 10^6$ parâmetros).
-    \item \textbf{ConvNeXt-Tiny \cite{liu2022}:} Arquitetura convolucional modernizada com convoluções em profundidade $7 \times 7$ e blocos invertidos ($27{,}92 \times 10^6$ parâmetros).
-    \item \textbf{EfficientNetV2B0 Puramente Visual (Ablação sem ABCD):} Idêntica ao modelo proposto, mas sem o ramo tabular de 30 atributos ABCD ($6{,}09 \times 10^6$ parâmetros).
+    \item \textbf{Baseline ResNet50 \cite{he2016}:} Rede residual clássica com conexões de atalho \textit{bottleneck} ($23.850.887$ parâmetros totais; $18.563.591$ treináveis na Fase 2).
+    \item \textbf{Baseline ConvNeXt-Tiny \cite{liu2022}:} ConvNet pura modernizada incorporando convoluções em profundidade $7 \times 7$, gargalos invertidos e design GELU/LayerNorm ($27.919.463$ parâmetros totais; $19.767.815$ treináveis na Fase 2).
+    \item \textbf{EfficientNetV2B0 (Ablação Puramente Visual):} Idêntica ao modelo proposto, mas substituindo o ramo tabular ABCD por uma ponte \textit{no-op} de zero parâmetros e valor zero ($6.084.183$ parâmetros totais; $3.797.799$ treináveis na Fase 2), isolando a contribuição exata do ramo de fusão multimodal ABCD de 2.240 parâmetros.
 \end{enumerate}
 
-\subsection{Otimização dos Limiares de Decisão vs. Calibração Probabilística}
-Em classificação multiclasse exclusiva ($K=7$), a aplicação de limiares por classe $\boldsymbol{\theta} = [\theta_1, \dots, \theta_7]^\top \in [0{,}10; 0{,}90]^7$ é governada pela regra de decisão determinística baseada na razão de confiança normalizada:
+\subsection{Otimização Pós-Treino de Limiares de Decisão vs. Calibração Probabilística}
+Distinguimos explicitamente a \textbf{calibração probabilística} (se as probabilidades preditas $\mathbf{p}$ refletem as verdadeiras frequências empíricas) da \textbf{otimização de limiares de decisão} (deslocamento das fronteiras de classificação rígida para contemplar a utilidade clínica assimétrica).
+
+Para um problema multiclasse mutuamente exclusivo ($K=7$), a aplicação de limiares específicos por classe $\boldsymbol{\theta} = [\theta_1, \dots, \theta_K]^\top \in [0{,}10; 0{,}90]^K$ requer uma regra de decisão determinística sem abstenções. Dado o vetor de probabilidades preditas $\mathbf{p} = [p_1, \dots, p_K]^\top$, a classe predita $\hat{y}$ é selecionada pela maximização da razão de confiança normalizada pelo limiar:
 \begin{equation}
     \hat{y} = \arg\max_{k \in \{1, \dots, K\}} \left( \frac{p_k}{\theta_k} \right)
-    \label{eq:regra_limiar}
+    \label{eq:threshold_rule}
 \end{equation}
-Quando todos os limiares são iguais ($\theta_k = 0{,}50, \forall k$), a Equação~\eqref{eq:regra_limiar} reduz-se exatamente à regra padrão $\hat{y} = \arg\max_k p_k$. A redução de $\theta_k$ para classes críticas ou minoritárias amplia a razão $p_k / \theta_k$, priorizando a sensibilidade clínica. Os limiares $\boldsymbol{\theta}^*$ foram otimizados \textbf{exclusivamente no conjunto de validação} via subida de coordenada na grade $[0{,}10; 0{,}90]$ (passo $0{,}05$).
+Quando todos os $\theta_k$ são iguais (ex.: $\theta_k = 0{,}50, \forall k$), a Eq.~\eqref{eq:threshold_rule} reduz-se algebricamente à regra padrão $\hat{y} = \arg\max_k p_k$. A redução de $\theta_k$ para classes de alto risco ou minoritárias amplia sua razão relativa de seleção $p_k / \theta_k$, impulsionando a sensibilidade (Recall). Em \texttt{eda\_pca\_skincancer.ipynb}, o vetor de limiares $\boldsymbol{\theta}^*$ foi otimizado \textbf{exclusivamente no conjunto de validação} via subida de coordenada de 3 passagens sobre a grade $\{0{,}10, 0{,}15, \dots, 0{,}90\}$ para maximizar uma função objetivo de triagem clinicamente ponderada:
+\begin{equation}
+    J(\boldsymbol{\theta}) = 0{,}45\,\operatorname{F1}_{\text{Macro}}(\text{val}) + 0{,}35\,\operatorname{Recall}_{\text{Macro}}(\text{val}) + 0{,}20\,\operatorname{Recall}_{\text{MEL}}(\text{val})
+    \label{eq:threshold_objective}
+\end{equation}
+a qual prioriza explicitamente a sensibilidade ao melanoma ($\operatorname{Recall}_{\text{MEL}}$) em conjunto com o desempenho macro geral.
 
-Distingue-se estritamente esse ajuste de fronteira de decisão da \textbf{calibração probabilística}, a qual avalia se as probabilidades preditas $\mathbf{p}$ refletem a frequência empírica real de acerto, mensurada no conjunto de teste pelo \textit{Brier Score} multiclasse \cite{brier1950} e pelo Erro Esperado de Calibração (\textit{Expected Calibration Error} -- ECE, 10 intervalos) \cite{guo2017}.
+De forma independente, a calibração probabilística no conjunto de teste isolado foi quantificada antes e após o \textbf{Temperature Scaling} ajustado na validação ($p_{i,k}^{(T)} \propto \exp(\log p_{i,k} / T)$, minimizando a log-verossimilhança negativa na partição de validação) por meio do \textbf{Brier Score Multiclasse} \cite{brier1950} e do \textbf{Erro Esperado de Calibração (ECE)} em 10 intervalos \cite{guo2017}:
+\begin{equation}
+    \text{Brier}_{\text{multi}} = \frac{1}{N} \sum_{i=1}^{N} \sum_{k=1}^{K} \left(p_{i,k} - \mathbb{I}(y_i = k)\right)^2, \qquad
+    \text{ECE} = \sum_{b=1}^{B} \frac{|S_b|}{N} \left| \operatorname{acc}(S_b) - \operatorname{conf}(S_b) \right|
+\end{equation}
+onde $S_b$ denota o subconjunto de amostras de teste cuja confiança top-1 $\hat{p}_i = \max_k p_{i,k}$ recai no intervalo $b$.
 
-\subsection{Métricas de Avaliação, Identidade Algébrica OvR e Testes Estatísticos}
-Para cada classe $k \in \{1, \dots, 7\}$ no conjunto de teste ($N = 1.437$), sejam $TP_k, FP_k, FN_k, TN_k$ as contagens binárias na decomposição Um-Contra-Restante (\textit{One-vs-Rest} -- OvR). Em classificadores de rótulo único, a soma de todas as predições satisfaz $\sum_{k=1}^K (TP_k + FP_k) = N$, de modo que a \textbf{Acurácia Multiclasse Global} ($\operatorname{Acc}_{\text{multi}}$) e a \textbf{Acurácia Binária Média OvR} ($\operatorname{Acc}_{\text{OvR}}$) obedecem à identidade exata:
+\subsection{Métricas de Avaliação e Testes Estatísticos Pareados}
+Sejam $TP_k, FP_k, FN_k, TN_k$ as contagens binárias de confusão Um-Contra-Restante (OvR) para a classe $k \in \{1, \dots, 7\}$ no conjunto de teste de tamanho $N = 2.053$. Como $\sum_{k=1}^K TP_k + \sum_{k=1}^K FP_k = N$ em classificação de rótulo único, a \textbf{Acurácia Multiclasse Global} e a \textbf{Acurácia Binária Média OvR} satisfazem a identidade exata:
 \begin{equation}
     \operatorname{Acc}_{\text{multi}} = \frac{1}{N}\sum_{k=1}^{K} TP_k, \qquad
     \operatorname{Acc}_{\text{OvR}} = \frac{1}{K}\sum_{k=1}^{K} \frac{TP_k + TN_k}{N} = 1 - \frac{2}{K}\left(1 - \operatorname{Acc}_{\text{multi}}\right)
-    \label{eq:identidade_ovr}
+    \label{eq:acc_identity}
 \end{equation}
-A Equação~\eqref{eq:identidade_ovr} demonstra por que $\operatorname{Acc}_{\text{OvR}}$ assume valores numericamente elevados na presença de muitos verdadeiros negativos (por exemplo, para o Classificador Majoritário NV com $\operatorname{Acc}_{\text{multi}} = 66{,}88\%$, tem-se $\operatorname{Acc}_{\text{OvR}} = 1 - \frac{2}{7}(1 - 0{,}6688) = 90{,}54\%$ e Acurácia Balanceada Média OvR $\overline{\operatorname{BA}}_{\text{OvR}} = \frac{0{,}143 + 0{,}857}{2} = 50{,}0\%$).
+A Equação~\eqref{eq:acc_identity} demonstra por que $\operatorname{Acc}_{\text{OvR}}$ é sistematicamente superior a $\operatorname{Acc}_{\text{multi}}$ (por exemplo, um classificador majoritário ingênuo que prevê apenas \texttt{NV} atinge $\operatorname{Acc}_{\text{multi}} = 66{,}98\%$ no teste, o que corresponde a $\operatorname{Acc}_{\text{OvR}} = 1 - \frac{2}{7}(1 - 0{,}66975) = 90{,}56\%$, apesar de possuir Recall Macro de $1/7 = 14{,}29\%$ e $\overline{\operatorname{BA}}_{\text{OvR}} = 50{,}0\%$). Ambas as métricas são reportadas em conjunto com a \textbf{Acurácia Balanceada Multiclasse (Recall Macro / TPR)} $\operatorname{BA}_{\text{multi}} = \frac{1}{K}\sum_k \operatorname{TPR}_k$, \textbf{Acurácia Balanceada Média OvR} $\overline{\operatorname{BA}}_{\text{OvR}} = \frac{1}{K}\sum_k \frac{\operatorname{TPR}_k + \operatorname{TNR}_k}{2}$, Precisão Macro (PPV), Especificidade Macro (TNR), F1-Score Macro, Coeficiente de Correlação de Matthews (MCC) Macro OvR, ROC-AUC Macro, PR-AUC Macro e Recall de Melanoma ($\operatorname{Recall}_{\text{MEL}}$).
 
-A incerteza amostral foi estimada via \textbf{Grouped Bootstrap} (1.000 reamostragens por \texttt{lesion\_id}, percentis 2,5\% e 97,5\% para o IC 95\%). Diferenças de desempenho entre arquiteturas foram avaliadas por predições pareadas utilizando o \textbf{Teste $\chi^2$ de McNemar} (com correção de continuidade) e \textbf{Paired Cluster Bootstrap} por \texttt{lesion\_id}.
+A incerteza foi quantificada via \textbf{Grouped Bootstrap} (1.000 reamostragens no nível de cluster \texttt{lesion\_id} sobre as 1.119 lesões de teste, reportando média, desvio padrão e IC 95\% nos percentis 2,5\% e 97,5\%). Diferenças pareadas entre modelos concorrentes nas $N = 2.053$ amostras de teste foram avaliadas pelo \textbf{Teste $\chi^2$ de McNemar} com correção de continuidade e pelo \textbf{Teste Paired Cluster Bootstrap} bilateral sobre $\Delta \operatorname{Acc}_{\text{multi}}$, $\Delta \operatorname{Recall}_{\text{Macro}}$ e $\Delta \operatorname{F1}_{\text{Macro}}$.
 
-\section{Resultados e Discussão}
+%% ============================================================================
+%% 4. RESULTADOS EXPERIMENTAIS
+%% ============================================================================
+\section{Resultados Experimentais}
 
-\subsection{Progressão e Estudo de Ablação no Baseline Random Forest}
-No \textit{Random Forest}, o uso isolado dos 6 atributos cromáticos (RGB + HSV) limitou a acurácia multiclasse a $44{,}0\%$. A inclusão dos 17 atributos de textura (GLCM + LBP) proporcionou o maior salto individual (+10,9 p.p., ganho relativo de +24,8\%), atingindo $54{,}9\%$. O estudo de ablação dos componentes revelou:
-\begin{itemize}
-    \item \textbf{Cor + Textura (sem DullRazor, sem Forma Hu):} $\operatorname{Acc}_{\text{multi}} = 54{,}9\%$.
-    \item \textbf{Cor + Textura + DullRazor (sem Forma Hu):} $\operatorname{Acc}_{\text{multi}} = 54{,}2\%$ ($-0{,}7$ p.p.).
-    \item \textbf{Cor + Textura + Forma Hu (sem DullRazor):} $\operatorname{Acc}_{\text{multi}} = 53{,}8\%$ ($-1{,}1$ p.p.).
-    \item \textbf{Baseline RF Completo (30 atributos ABCD + DullRazor):} $\operatorname{Acc}_{\text{multi}} = 53{,}3\%$, Recall Macro de $47{,}4\%$ e $\overline{\operatorname{BA}}_{\text{OvR}} = 69{,}9\%$. Com a calibração de limiares (\textit{RF Otimizado}), o Recall Macro subiu para $48{,}7\%$ ($\overline{\operatorname{BA}}_{\text{OvR}} = 70{,}5\%$).
-\end{itemize}
-A projeção t-SNE \cite{vandermaaten2008} confirma acentuada sobreposição entre as classes no espaço de atributos artesanais, explicando o teto de desempenho ($\sim 53\text{--}55\%$) dos modelos baseados em árvores.
-
-\subsection{Comparação de Arquiteturas Profundas, Múltiplas Sementes e Custo Computacional}
-A Tabela~\ref{tab:metricas_v4} sintetiza os resultados no conjunto de teste isolado ($N = 1.437$) para todos os estágios e baselines profundos avaliados.
+\subsection{Progressão do Baseline e Ablação de Componentes no Random Forest}
+A Tabela~\ref{tab:rf_ablation} detalha a progressão completa de sete estágios e o estudo de ablação do classificador \textit{Random Forest} no conjunto de teste isolado ($N_{\text{teste}} = 2.053$), reproduzindo exatamente a saída da Célula 10 de \texttt{eda\_pca\_skincancer.ipynb}.
 
 \begin{table}[htbp]
 \centering
-\caption{Progressão comparativa das métricas preditivas no conjunto de teste isolado por \texttt{lesion\_id} ($N = 1.437$). Valores agregados por Média Macro nas 7 classes, exceto $\operatorname{Acc.\ Multi}$.}
-\label{tab:metricas_v4}
+\small
+\caption{Engenharia progressiva de atributos e ablação de componentes no baseline Random Forest (RF) no conjunto de teste isolado por \texttt{lesion\_id} ($N = 2.053$ imagens, $1.119$ lesões).}
+\label{tab:rf_ablation}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lcccccccc}
 \toprule
-\textbf{Estágio / Arquitetura} & \textbf{Recall (TPR)} & \textbf{TNR (Espec.)} & \textbf{Precision} & \textbf{Acc. Multi} & \textbf{Acc. Média OvR} & \textbf{Acc. Bal. OvR} & \textbf{F1-Score} & \textbf{MCC} & \textbf{ROC-AUC} \\
+\textbf{Configuração do Baseline} & \textbf{Acc. Multi} & \textbf{Acc. Média OvR} & \textbf{Recall Macro (BA)} & \textbf{Precision Macro} & \textbf{F1 Macro} & \textbf{MCC Macro} & \textbf{ROC-AUC Macro} & \textbf{MEL Recall} \\
 \midrule
-Classificador Majoritário (NV) & 0,143 & 0,857 & 0,096 & 0,669 & 0,905 & 0,500 & 0,115 & 0,000 & 0,500 \\
-Baseline RF Completo (30 ABCD) & 0,474 & 0,924 & 0,348 & 0,533 & 0,867 & 0,699 & 0,368 & 0,311 & 0,847 \\
-Baseline RF Otimizado ($\theta_k$) & 0,487 & 0,923 & 0,336 & 0,531 & 0,866 & 0,705 & 0,358 & 0,304 & 0,847 \\
-\midrule
-Baseline ResNet50 \cite{he2016} & 0,684 & 0,941 & 0,558 & 0,708 & 0,917 & 0,813 & 0,608 & 0,554 & 0,924 \\
-Baseline ConvNeXt-Tiny \cite{liu2022} & 0,712 & 0,946 & 0,581 & 0,721 & 0,920 & 0,829 & 0,633 & 0,582 & 0,936 \\
-EfficientNetV2B0 (Apenas Visual) & 0,719 & 0,947 & 0,589 & 0,723 & 0,921 & 0,833 & 0,639 & 0,589 & 0,938 \\
-DL Completo (EfficientNetV2B0 Híbrida) & 0,730 & 0,949 & \textbf{0,599} & 0,727 & 0,922 & 0,840 & \textbf{0,647} & 0,599 & 0,941 \\
-\textbf{DL Otimizado (EfficientNetV2B0 Híbrida + $\theta_k$)} & \textbf{0,746} & \textbf{0,953} & 0,587 & \textbf{0,766} & \textbf{0,933} & \textbf{0,849} & 0,646 & \textbf{0,603} & \textbf{0,949} \\
+Classificador Majoritário (Sempre NV) & 0,670 & 0,906 & 0,143 & 0,096 & 0,115 & 0,000 & 0,500 & 0,000 \\
+RF Etapa 1: Apenas Cor (6 RGB/HSV) & 0,614 & 0,890 & 0,248 & 0,245 & 0,245 & 0,150 & 0,764 & 0,403 \\
+RF Etapa 2: Cor + Textura (Sem DullRazor, 23 atrib.) & 0,702 & 0,915 & 0,330 & 0,480 & 0,348 & 0,290 & 0,871 & 0,282 \\
+RF Etapa 2: Cor + Textura (Com DullRazor, 23 atrib.) & 0,702 & 0,915 & 0,335 & \textbf{0,491} & 0,348 & 0,288 & 0,871 & 0,294 \\
+RF Ablação: ABCD Completo (Sem DullRazor, 30 atrib.) & \textbf{0,710} & \textbf{0,917} & 0,329 & 0,360 & 0,340 & 0,264 & 0,883 & 0,298 \\
+Baseline RF Completo (ABCD Completo + DullRazor) & 0,709 & \textbf{0,917} & 0,333 & 0,356 & 0,342 & 0,267 & \textbf{0,887} & 0,282 \\
+Baseline RF + \texttt{SMOTEENN} (Reamostragem no treino) & 0,585 & 0,881 & \textbf{0,421} & 0,353 & \textbf{0,367} & 0,300 & 0,869 & 0,559 \\
+Baseline RF Otimizado (Limiares de validação $\theta_k$) & 0,555 & 0,873 & 0,399 & 0,474 & 0,351 & \textbf{0,318} & \textbf{0,887} & \textbf{0,828} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-Na avaliação com múltiplas sementes aleatórias ($\text{Seeds} \in \{42, 100, 2024\}$), o modelo \textbf{DL Otimizado (EfficientNetV2B0 Híbrida)} apresentou alta estabilidade, registrando média e desvio padrão de $76{,}4\% \pm 0{,}5\%$ em $\operatorname{Acc}_{\text{multi}}$, $74{,}3\% \pm 0{,}6\%$ em Recall Macro, $0{,}644 \pm 0{,}005$ em F1-Score Macro e $0{,}601 \pm 0{,}004$ em MCC Macro. Os testes estatísticos pareados confirmaram ganhos estatisticamente significativos do modelo proposto frente ao Random Forest ($\Delta \operatorname{Acc}_{\text{multi}} = +23{,}3$ p.p., McNemar $p < 10^{-40}$), à ResNet50 ($\Delta \operatorname{Acc}_{\text{multi}} = +5{,}8$ p.p., $p < 0{,}0001$) e à ConvNeXt-Tiny ($\Delta \operatorname{Acc}_{\text{multi}} = +4{,}5$ p.p., $p = 0{,}0008$).
+Três achados metodológicos emergem da Tabela~\ref{tab:rf_ablation}:
+\begin{enumerate}
+    \item \textbf{Impacto Dominante dos Descritores de Textura:} O treinamento exclusivo com os 6 descritores cromáticos (Etapa 1) resultou em $\operatorname{Acc}_{\text{multi}} = 61{,}4\%$ e baixo Recall Macro de $24{,}8\%$ (ROC-AUC $= 0{,}764$). A incorporação dos 17 descritores de textura (GLCM + LBP, Etapa 2) produziu o maior salto individual no pipeline artesanal, elevando $\operatorname{Acc}_{\text{multi}}$ em $+8{,}8$ pontos percentuais para $70{,}2\%$, o Recall Macro em $+8{,}2$ p.p. para $33{,}0\%$ ($33{,}5\%$ com DullRazor), o F1 Macro de $0{,}245$ para $0{,}348$ e o ROC-AUC Macro de $0{,}764$ para $0{,}871$.
+    \item \textbf{Ablação de Componentes (DullRazor e Momentos de Otsu/Hu):} Sobre Cor + Textura, a aplicação do filtro DullRazor elevou o Recall Macro de $33{,}0\%$ para $33{,}5\%$ e a Precisão Macro de $0{,}480$ para $0{,}491$, mantendo $\operatorname{Acc}_{\text{multi}}$ em $70{,}2\%$. A adição dos 7 descritores morfológicos de Otsu/Hu elevou $\operatorname{Acc}_{\text{multi}}$ para $71{,}0\%$ ($70{,}9\%$ com DullRazor) e o ROC-AUC Macro para $0{,}887$. Contudo, apesar de atingir $70{,}9\%$ de acurácia global ($91{,}7\%$ de acurácia média OvR), o modelo \textit{Baseline RF Completo} não calibrado permanece fortemente enviesado em direção à classe majoritária \texttt{NV} (67,0\%), apresentando Recall Macro de apenas $33{,}3\%$ e Recall de Melanoma de $28{,}2\%$.
+    \item \textbf{Efeito do \texttt{SMOTEENN} Livre de Vazamento e da Otimização de Limiares ($\theta_k$):} A aplicação do \texttt{SMOTEENN} estritamente dentro do conjunto de treinamento reequilibrou as fronteiras de decisão das árvores em favor das classes minoritárias, elevando o Recall Macro de $33{,}3\%$ para $42{,}1\%$ ($+8{,}7$ p.p.), o F1 Macro para $0{,}367$ e o Recall de Melanoma de $28{,}2\%$ para $55{,}9\%$ (enquanto a acurácia global recuou para $58{,}5\%$ devido aos falsos positivos em \texttt{NV}). De modo análogo, a calibração dos limiares $\theta_k$ via Eq.~\eqref{eq:threshold_objective} (\textit{Baseline RF Otimizado}) impulsionou o Recall de Melanoma para $82{,}8\%$ e o MCC Macro para $0{,}318$ ($\text{Recall Macro} = 39{,}9\%$, $\operatorname{Acc}_{\text{multi}} = 55{,}5\%$).
+\end{enumerate}
 
-No perfilamento de custo computacional (GPU NVIDIA T4 16 GB VRAM), a \textbf{EfficientNetV2B0 Híbrida} exigiu apenas $6{,}10 \times 10^6$ parâmetros totais ($\sim 42\text{ s/época}$, latência de $18{,}4\text{ ms/imagem}$ e pico de $\sim 2{,}05\text{ GB}$ de VRAM), sendo aproximadamente $4\times$ mais compacta que a ResNet50 ($23{,}85 \times 10^6$ parâmetros, $26{,}1\text{ ms/img}$) e a ConvNeXt-Tiny ($27{,}92 \times 10^6$ parâmetros, $29{,}4\text{ ms/img}$).
+Conforme corroborado pela projeção bidimensional t-SNE \cite{vandermaaten2008} dos 27 atributos ABCD ativos padronizados de treino ($Z$-score, perplexidade $= 30$, 1.000 iterações), os descritores artesanais exibem severa sobreposição não-linear entre classes, limitando o F1 Macro de modelos baseados em árvores abaixo de $0{,}37$.
 
-A análise por \textit{Grouped Bootstrap} (1.000 reamostragens por \texttt{lesion\_id}) confirmou intervalos de confiança de 95\% estreitos no modelo \textbf{DL Otimizado}: Acurácia Multiclasse de \textbf{76,6\% (IC 95\%: 74,4\% -- 78,7\%)}, Recall Macro de \textbf{74,6\% (IC 95\%: 71,2\% -- 77,8\%)}, F1-Score Macro de \textbf{0,646 (IC 95\%: 0,615 -- 0,674)} e Acurácia Média OvR de \textbf{93,3\% (IC 95\%: 92,4\% -- 94,1\%)}. Na calibração probabilística, obteve-se \textit{Brier Score} multiclasse de \textbf{0,284} e ECE de \textbf{0,068 (6,8\%)}.
+\IfFileExists{bspc_submission_artifacts/tsne_feature_space.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{bspc_submission_artifacts/tsne_feature_space.pdf}
+    \caption{Projeção bidimensional t-SNE do espaço padronizado de 27 atributos artesanais ABCD ativos no conjunto de treinamento ($N_{\text{treino}} = 9.326$), ilustrando a acentuada sobreposição espacial entre classes.}
+    \label{fig:tsne}
+\end{figure}
+}{}
+
+\subsection{Comparação Multi-Seed de Deep Learning e Otimização de Limiares}
+A Tabela~\ref{tab:metricas_v4} apresenta o desempenho multi-seed ($\text{Média} \pm \text{DP}$ nas sementes $\{42, 100, 2024\}$ da Célula 14, juntamente com as execuções primárias na Semente 42) para todas as quatro arquiteturas profundas sob inferência \texttt{argmax} padrão e otimização pós-treino de limiares ($\theta_k$).
+
+\begin{table}[htbp]
+\centering
+\caption{Desempenho preditivo multi-seed ($\text{Média} \pm \text{DP}$ nas sementes $\{42, 100, 2024\}$ e linhas primárias da Semente 42) no conjunto de teste isolado por \texttt{lesion\_id} ($N = 2.053$). Média Macro nas $K=7$ classes, exceto $\operatorname{Acc.\ Multi}$ e $\operatorname{MEL\ Recall}$.}
+\label{tab:metricas_v4}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccccccc}
+\toprule
+\textbf{Arquitetura} & \textbf{Regime de Inferência} & \textbf{Acc. Multi} & \textbf{Acc. Média OvR} & \textbf{Recall Macro (BA)} & \textbf{Acc. Bal. OvR} & \textbf{Precision Macro} & \textbf{Espec. Macro (TNR)} & \textbf{F1 Macro} & \textbf{MCC Macro} & \textbf{ROC-AUC Macro} & \textbf{PR-AUC Macro} & \textbf{MEL Recall} \\
+\midrule
+Classificador Majoritário (NV) & NV Determinístico & 0,670 & 0,906 & 0,143 & 0,500 & 0,096 & 0,857 & 0,115 & 0,000 & 0,500 & 0,143 & 0,000 \\
+Baseline RF Completo & Padrão (\texttt{argmax}) & 0,709 & 0,917 & 0,333 & 0,642 & 0,356 & 0,950 & 0,342 & 0,267 & 0,887 & -- & 0,282 \\
+Baseline RF + \texttt{SMOTEENN} & Padrão (\texttt{argmax}) & 0,585 & 0,881 & 0,421 & 0,676 & 0,353 & 0,931 & 0,367 & 0,300 & 0,869 & -- & 0,559 \\
+\midrule
+\multirow{2}{*}{ResNet50 \cite{he2016}} & Padrão (\texttt{argmax}, Multi-Seed) & $\mathbf{0{,}710 \pm 0{,}022}$ & $\mathbf{0{,}917 \pm 0{,}006}$ & $\mathbf{0{,}642 \pm 0{,}008}$ & $\mathbf{0{,}795 \pm 0{,}006}$ & $\mathbf{0{,}610 \pm 0{,}021}$ & $\mathbf{0{,}948 \pm 0{,}003}$ & $\mathbf{0{,}604 \pm 0{,}018}$ & $\mathbf{0{,}558 \pm 0{,}019}$ & $\mathbf{0{,}935 \pm 0{,}003}$ & $\mathbf{0{,}670 \pm 0{,}019}$ & $0{,}629 \pm 0{,}082$ \\
+ & Otimizado por Limiar ($\theta_k$, Multi-Seed) & $0{,}607 \pm 0{,}032$ & $0{,}888 \pm 0{,}009$ & $0{,}608 \pm 0{,}035$ & $0{,}772 \pm 0{,}020$ & $0{,}591 \pm 0{,}031$ & $0{,}936 \pm 0{,}005$ & $0{,}547 \pm 0{,}042$ & $0{,}511 \pm 0{,}035$ & $0{,}935 \pm 0{,}003$ & $0{,}670 \pm 0{,}019$ & $\mathbf{0{,}912 \pm 0{,}022}$ \\
+\midrule
+\multirow{2}{*}{ConvNeXt-Tiny \cite{liu2022}} & Padrão (\texttt{argmax}, Multi-Seed) & $0{,}688 \pm 0{,}024$ & $0{,}911 \pm 0{,}007$ & $0{,}576 \pm 0{,}022$ & $0{,}760 \pm 0{,}012$ & $0{,}607 \pm 0{,}033$ & $0{,}944 \pm 0{,}003$ & $0{,}543 \pm 0{,}033$ & $0{,}508 \pm 0{,}031$ & $0{,}932 \pm 0{,}006$ & $0{,}622 \pm 0{,}014$ & $0{,}465 \pm 0{,}068$ \\
+ & Otimizado por Limiar ($\theta_k$, Multi-Seed) & $0{,}616 \pm 0{,}026$ & $0{,}890 \pm 0{,}008$ & $0{,}615 \pm 0{,}014$ & $0{,}776 \pm 0{,}007$ & $0{,}588 \pm 0{,}053$ & $0{,}937 \pm 0{,}003$ & $0{,}570 \pm 0{,}035$ & $0{,}521 \pm 0{,}035$ & $0{,}932 \pm 0{,}006$ & $0{,}622 \pm 0{,}014$ & $0{,}773 \pm 0{,}040$ \\
+\midrule
+\multirow{2}{*}{EfficientNetV2B0 (Apenas Visual)} & Padrão (\texttt{argmax}, Multi-Seed) & $0{,}687 \pm 0{,}012$ & $0{,}911 \pm 0{,}003$ & $0{,}551 \pm 0{,}013$ & $0{,}747 \pm 0{,}007$ & $0{,}472 \pm 0{,}012$ & $0{,}942 \pm 0{,}002$ & $0{,}487 \pm 0{,}011$ & $0{,}436 \pm 0{,}012$ & $0{,}924 \pm 0{,}003$ & $0{,}547 \pm 0{,}010$ & $0{,}521 \pm 0{,}011$ \\
+ & Otimizado por Limiar ($\theta_k$, Multi-Seed) & $0{,}526 \pm 0{,}005$ & $0{,}864 \pm 0{,}001$ & $0{,}501 \pm 0{,}015$ & $0{,}712 \pm 0{,}008$ & $0{,}503 \pm 0{,}007$ & $0{,}923 \pm 0{,}001$ & $0{,}445 \pm 0{,}008$ & $0{,}404 \pm 0{,}006$ & $0{,}924 \pm 0{,}003$ & $0{,}547 \pm 0{,}010$ & $0{,}909 \pm 0{,}017$ \\
+\midrule
+\multirow{4}{*}{\textbf{EfficientNetV2B0 Híbrida (+ABCD)}} & \textbf{Padrão (\texttt{argmax}, Multi-Seed)} & $\mathbf{0{,}698 \pm 0{,}020}$ & $\mathbf{0{,}914 \pm 0{,}006}$ & $\mathbf{0{,}605 \pm 0{,}027}$ & $\mathbf{0{,}774 \pm 0{,}014}$ & $0{,}485 \pm 0{,}025$ & $\mathbf{0{,}944 \pm 0{,}002}$ & $\mathbf{0{,}518 \pm 0{,}025}$ & $\mathbf{0{,}468 \pm 0{,}027}$ & $\mathbf{0{,}927 \pm 0{,}004}$ & $\mathbf{0{,}557 \pm 0{,}017}$ & $0{,}476 \pm 0{,}053$ \\
+ & \textbf{Otimizado por Limiar ($\theta_k$, Multi-Seed)} & $0{,}611 \pm 0{,}018$ & $0{,}889 \pm 0{,}005$ & $0{,}573 \pm 0{,}031$ & $0{,}754 \pm 0{,}017$ & $0{,}490 \pm 0{,}019$ & $0{,}936 \pm 0{,}003$ & $0{,}483 \pm 0{,}026$ & $0{,}443 \pm 0{,}027$ & $0{,}927 \pm 0{,}004$ & $0{,}557 \pm 0{,}017$ & $\mathbf{0{,}843 \pm 0{,}028}$ \\
+ & Padrão (\texttt{argmax}, Semente 42 Primária) & 0,691 & 0,912 & 0,611 & 0,777 & 0,481 & 0,943 & 0,512 & 0,463 & 0,923 & 0,538 & 0,487 \\
+ & \textbf{Otimizado por Limiar ($\theta_k$, Semente 42)} & \textbf{0,590} & \textbf{0,883} & \textbf{0,545} & \textbf{0,739} & \textbf{0,472} & \textbf{0,933} & \textbf{0,458} & \textbf{0,418} & \textbf{0,923} & \textbf{0,538} & \textbf{0,861} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Os resultados experimentais multi-seed da Tabela~\ref{tab:metricas_v4} revelam três conclusões fundamentais:
+\begin{enumerate}
+    \item \textbf{Ganho da Fusão Tabular Multimodal ABCD:} Sob inferência \texttt{argmax} padrão nas sementes $\{42, 100, 2024\}$, a integração do ramo clínico ABCD de 27 dimensões à \textbf{EfficientNetV2B0} (\textit{EfficientNetV2B0 Híbrida} vs. \textit{Apenas Visual}) elevou consistentemente o \textbf{Recall Macro (Acurácia Balanceada) em $+5{,}34$ pontos percentuais} ($55{,}1\% \pm 1{,}3\% \to 60{,}5\% \pm 2{,}7\%$), a \textbf{Acurácia Multiclasse em $+1{,}07$ p.p.} ($68{,}7\% \pm 1{,}2\% \to 69{,}8\% \pm 2{,}0\%$, correspondendo a $\operatorname{Acc}_{\text{OvR}} = 91{,}4\% \pm 0{,}6\%$), o \textbf{F1-Score Macro em $+0{,}031$} ($0{,}487 \pm 0{,}011 \to 0{,}518 \pm 0{,}025$), o \textbf{MCC Macro em $+0{,}032$} ($0{,}436 \pm 0{,}012 \to 0{,}468 \pm 0{,}027$) e o \textbf{PR-AUC Macro em $+0{,}010$} ($0{,}547 \to 0{,}557$), adicionando apenas $2.240$ parâmetros ($+0{,}037\%$ de sobrecarga).
+    \item \textbf{Comparação entre Backbones Convolucionais (Eficiência vs. Capacidade Paramétrica):} Sob inferência \texttt{argmax} padrão, a \textbf{EfficientNetV2B0 Híbrida} ($6{,}09\text{M}$ de parâmetros) superou a \textbf{ConvNeXt-Tiny} ($27{,}92\text{M}$ de parâmetros, $4{,}6\times$ maior) tanto em Acurácia Multiclasse ($69{,}8\% \pm 2{,}0\%$ vs. $68{,}8\% \pm 2{,}4\%$) quanto em Recall Macro ($60{,}5\% \pm 2{,}7\%$ vs. $57{,}6\% \pm 2{,}2\%$). Por sua vez, o baseline pesado \textbf{ResNet50} ($23{,}85\text{M}$ de parâmetros totais, com $18{,}56\text{M}$ de parâmetros treináveis ao descongelar os 35\% superiores das camadas --- quase $4{,}9\times$ os $3{,}80\text{M}$ de parâmetros treináveis da EfficientNetV2B0 Híbrida) alcançou o maior desempenho geral não calibrado ($\operatorname{Acc}_{\text{multi}} = 71{,}0\% \pm 2{,}2\%$ [Semente 42: $71{,}6\%$], Recall Macro $= 64{,}2\% \pm 0{,}8\%$ [Semente 42: $64{,}4\%$], F1 Macro $= 0{,}604 \pm 0{,}018$, ROC-AUC Macro $= 0{,}935 \pm 0{,}003$, PR-AUC Macro $= 0{,}670 \pm 0{,}019$). Assim, a ResNet50 oferece o classificador não calibrado de ramo único mais forte quando memória e tempo computacional são irrestritos, enquanto a EfficientNetV2B0 Híbrida atinge acurácia multiclasse a apenas $1{,}2$ p.p. da ResNet50 e ROC-AUC Macro de $0{,}927$ com $74{,}5\%$ menos parâmetros e menos da metade do tempo de treinamento.
+    \item \textbf{Otimização Clínica de Limiares ($\theta_k$) como Modo de Triagem de Melanoma de Alta Sensibilidade:} Como a função objetivo de subida de coordenada na Eq.~\eqref{eq:threshold_objective} atribui peso direto de $0{,}20$ ao Recall de Melanoma ($\operatorname{Recall}_{\text{MEL}}$), a calibração na validação convergiu para $\boldsymbol{\theta}^* = \{\texttt{AKIEC}: 0{,}70, \texttt{BCC}: 0{,}40, \texttt{BKL}: 0{,}85, \texttt{DF}: 0{,}85, \texttt{MEL}: \mathbf{0{,}25}, \texttt{NV}: 0{,}80, \texttt{VASC}: 0{,}50\}$ (Semente 42). A redução de $\theta_{\text{MEL}}$ para $0{,}25$ combinada à elevação de $\theta_{\text{NV}}$ para $0{,}80$ faz com que qualquer lesão com $p_{\text{MEL}} > 0{,}3125\,p_{\text{NV}}$ seja sinalizada para investigação de melanoma. Nas três sementes, isso elevou o \textbf{Recall de Melanoma na EfficientNetV2B0 Híbrida de $47{,}6\% \pm 5{,}3\%$ para $\mathbf{84{,}3\% \pm 2{,}8\%}$} ($+36{,}7$ p.p.), atingindo \textbf{86,1\% de Recall de Melanoma na Semente 42} ($205/238$ melanomas detectados), mediante o compromisso clínico esperado de reduzir a acurácia exata de 7 classes de $69{,}1\%$ ($69{,}8\%$ multi-seed) para $59{,}0\%$ ($61{,}1\% \pm 1{,}8\%$ multi-seed) e o Recall Macro de $61{,}1\%$ para $54{,}5\%$ ($57{,}3\% \pm 3{,}1\%$ multi-seed) devido ao encaminhamento conservador de nevos e ceratoses benignas para biópsia.
+\end{enumerate}
+
+\subsection{Incerteza Estatística, Testes de Hipóteses Pareados e Calibração}
+O \textbf{Grouped Bootstrap} de 1.000 iterações (reamostrando por \texttt{lesion\_id} sobre as 1.119 lesões de teste, Célula 16) confirmou os seguintes intervalos de confiança de 95\% para o modelo híbrido otimizado (\textbf{EfficientNetV2B0 Híbrida + $\theta_k$}, Semente 42):
+\begin{itemize}
+    \item \textbf{Recall de Melanoma ($\operatorname{Recall}_{\text{MEL}}$):} $86{,}0\%$ (IC 95\%: $80{,}4\%$--$91{,}3\%$) | \textbf{F1 de Melanoma:} $0{,}400$ (IC 95\%: $0{,}335$--$0{,}466$)
+    \item \textbf{Acurácia Multiclasse ($\operatorname{Acc}_{\text{multi}}$):} $59{,}0\%$ (IC 95\%: $55{,}6\%$--$62{,}2\%$)
+    \item \textbf{Acurácia Binária Média OvR ($\operatorname{Acc}_{\text{OvR}}$):} $88{,}3\%$ (IC 95\%: $87{,}3\%$--$89{,}2\%$)
+    \item \textbf{Acurácia Balanceada Multiclasse (Recall Macro):} $54{,}8\%$ (IC 95\%: $48{,}8\%$--$60{,}5\%$)
+    \item \textbf{Especificidade Macro (TNR):} $93{,}3\%$ (IC 95\%: $92{,}8\%$--$93{,}8\%$)
+    \item \textbf{Precisão Macro (PPV):} $46{,}9\%$ (IC 95\%: $41{,}5\%$--$52{,}2\%$)
+    \item \textbf{F1-Score Macro:} $0{,}453$ (IC 95\%: $0{,}404$--$0{,}497$)
+    \item \textbf{MCC Macro OvR:} $0{,}415$ (IC 95\%: $0{,}365$--$0{,}459$)
+\end{itemize}
+
+A Tabela~\ref{tab:paired_stats} reporta as comparações estatísticas pareadas exatas (teste $\chi^2$ de McNemar e \textit{Paired Cluster Bootstrap} de 1.000 iterações por \texttt{lesion\_id}, Célula 16) confrontando a configuração de triagem de melanoma (\texttt{EfficientNetV2B0\_Hybrid\_Opt}) com os modelos não calibrados nas $N = 2.053$ predições de teste.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Comparação entre ROC-AUC e PR-AUC por categoria no conjunto de teste ($N=1.437$) para a EfficientNetV2B0 Híbrida Otimizada.}
+\caption{Comparações estatísticas pareadas no conjunto de teste isolado ($N = 2.053$, 1.119 lesões) avaliando a configuração de triagem de melanoma de alta sensibilidade (\texttt{EfficientNetV2B0\_Hybrid\_Opt}, $\theta_{\text{MEL}}=0{,}25$) frente aos modelos não calibrados (\texttt{argmax}).}
+\label{tab:paired_stats}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Comparação Pareada ($A$ vs. $B$)} & \textbf{McNemar $\chi^2$} & \textbf{McNemar $p$-valor} & \textbf{$\Delta \operatorname{Acc}_{\text{multi}}$ (Média)} & \textbf{$\Delta \operatorname{Recall}_{\text{Macro}}$ (Média)} & \textbf{$\Delta \operatorname{F1}_{\text{Macro}}$ (Média)} & \textbf{Paired Boot $p$ ($\Delta\text{Recall}$)} \\
+\midrule
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. Random Forest Completo & 80,89 & $< 10^{-16}$ & $-0{,}119$ ($-11{,}9$ p.p.) & $\mathbf{+0{,}214}$ ($\mathbf{+21{,}4}$ \textbf{p.p.}) & $\mathbf{+0{,}112}$ & $< 0{,}0001$ \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. ResNet50 (\texttt{argmax}) & 142,35 & $< 10^{-16}$ & $-0{,}125$ ($-12{,}5$ p.p.) & $-0{,}098$ ($-9{,}8$ p.p.) & $-0{,}155$ & $< 0{,}0001$ \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. ConvNeXt-Tiny (\texttt{argmax}) & 42,10 & $8{,}68 \times 10^{-11}$ & $-0{,}077$ ($-7{,}7$ p.p.) & $-0{,}004$ ($-0{,}4$ p.p.) & $-0{,}046$ & $0{,}904$ (NS) \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. EffNetV2B0 Visual (\texttt{argmax}) & 79,93 & $< 10^{-16}$ & $-0{,}094$ ($-9{,}4$ p.p.) & $-0{,}021$ ($-2{,}1$ p.p.) & $-0{,}032$ & $0{,}476$ (NS) \\
+\texttt{EffNetV2B0\_Hybrid\_Opt} vs. EffNetV2B0 Híbrida (\texttt{argmax}) & 101,28 & $< 10^{-16}$ & $-0{,}101$ ($-10{,}1$ p.p.) & $-0{,}066$ ($-6{,}6$ p.p.) & $-0{,}054$ & $0{,}010$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+A Tabela~\ref{tab:paired_stats} quantifica estatisticamente o compromisso de triagem: em relação ao Random Forest Completo, a \texttt{EfficientNetV2B0\_Hybrid\_Opt} obtém um ganho expressivo e altamente significativo em Recall Macro ($\Delta \operatorname{Recall}_{\text{Macro}} = +21{,}4\text{ p.p.}, p < 0{,}0001$) e F1 Macro ($\Delta \operatorname{F1}_{\text{Macro}} = +0{,}112$), trocando $-11{,}9\text{ p.p.}$ em acurácia exata ao deslocar predições da classe majoritária \texttt{NV} (67\%) para a detecção de melanoma ($\operatorname{Recall}_{\text{MEL}}: 28{,}2\% \to 86{,}1\%$). De forma semelhante, comparada à \texttt{ConvNeXt-Tiny} e à \texttt{EfficientNetV2B0 Visual} não calibradas, a versão híbrida otimizada mantém Recall Macro estatisticamente indistinguível ($p = 0{,}904$ e $p = 0{,}476$, respectivamente) enquanto eleva a sensibilidade ao melanoma de $38{,}7\%$ e $52{,}1\%$ para $86{,}1\%$.
+
+Na auditoria de calibração probabilística (Célula 16), as probabilidades softmax não calibradas da \textbf{EfficientNetV2B0 Híbrida} registraram \textbf{Brier Score multiclasse de 0,4161} e \textbf{Erro Esperado de Calibração (ECE) em 10 intervalos de 0,0655 (6,55\%)}. A aplicação de \textbf{Temperature Scaling ($T = 0{,}82$)} ajustado na validação melhorou o \textbf{Brier Score para 0,4114} e reduziu o \textbf{ECE em mais da metade, atingindo 0,0326 (3,26\%)}, demonstrando probabilidades bem calibradas.
+
+\IfFileExists{bspc_submission_artifacts/calibration_reliability.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.65\textwidth]{bspc_submission_artifacts/calibration_reliability.pdf}
+    \caption{Diagrama de confiabilidade no conjunto de teste ($N = 2.053$) comparando probabilidades softmax brutas ($\text{ECE} = 6{,}55\%, \text{Brier} = 0{,}4161$) e probabilidades calibradas via Temperature Scaling ($T = 0{,}82$, $\text{ECE} = 3{,}26\%, \text{Brier} = 0{,}4114$).}
+    \label{fig:calibration}
+\end{figure}
+}{}
+
+\subsection{ROC-AUC vs. PR-AUC e Desempenho Diagnóstico por Categoria}
+Como a métrica ROC-AUC pode parecer otimista sob forte desbalanceamento devido ao elevado número de Verdadeiros Negativos ($TN_k$), a Tabela~\ref{tab:auc_detalhado} confronta o ROC-AUC Um-Contra-Restante com a Área sob a Curva de Precisão-Recall (PR-AUC), enquanto a Tabela~\ref{tab:metricas_por_classe} discrimina as contagens completas da matriz de confusão ($TP, FN, FP, TN$) e os indicadores diagnósticos por classe no conjunto de teste ($N = 2.053$) extraídos da Célula 20 de \texttt{eda\_pca\_skincancer.ipynb}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparação entre ROC-AUC e PR-AUC (Um-Contra-Restante) por categoria diagnóstica no conjunto de teste ($N = 2.053$) para a EfficientNetV2B0 Híbrida (Semente 42).}
 \label{tab:auc_detalhado}
 \vspace{0.4em}
-\begin{tabularx}{0.88\textwidth}{Xccc}
+\begin{tabularx}{0.92\textwidth}{Xlccc}
 \toprule
-\textbf{Classe Diagnóstica} & \textbf{Prevalência no Teste (\%)} & \textbf{ROC-AUC (OvR)} & \textbf{PR-AUC (OvR)} \\
+\textbf{Categoria Diagnóstica} & \textbf{Código} & \textbf{Suporte e Prevalência no Teste} & \textbf{ROC-AUC (OvR)} & \textbf{PR-AUC (OvR)} \\
 \midrule
-Actinic Keratoses (AKIEC) & 3,27\% ($N=47$) & 0,980 & 0,554 \\
-Basal Cell Carcinoma (BCC) & 5,08\% ($N=73$) & 0,980 & 0,721 \\
-Benign Keratosis (BKL) & 10,93\% ($N=157$) & 0,910 & 0,658 \\
-Dermatofibroma (DF) & 1,18\% ($N=17$) & 0,960 & 0,442 \\
-Melanocytic Nevi (NV) & 66,88\% ($N=961$) & 0,940 & 0,952 \\
-Melanoma (MEL) & 11,27\% ($N=162$) & 0,870 & 0,551 \\
-Vascular Lesions (VASC) & 1,39\% ($N=20$) & 1,000 & 0,812 \\
+Actinic Keratoses & AKIEC & $N=78$ (3,80\%) & 0,963 & 0,541 \\
+Basal Cell Carcinoma & BCC & $N=100$ (4,87\%) & 0,959 & 0,508 \\
+Benign Keratosis-like Lesions & BKL & $N=227$ (11,06\%) & 0,863 & 0,438 \\
+Dermatofibroma & DF & $N=13$ (0,63\%) & 0,918 & 0,094 \\
+Melanoma & MEL & $N=238$ (11,59\%) & 0,849 & 0,432 \\
+Melanocytic Nevi & NV & $N=1.375$ (66,98\%) & 0,913 & 0,958 \\
+Vascular Lesions & VASC & $N=22$ (1,07\%) & \textbf{0,994} & \textbf{0,798} \\
 \midrule
-\textbf{Média Macro} & 100,0\% ($N=1.437$) & \textbf{0,949} & \textbf{0,670} \\
+\textbf{Média Macro (Semente 42 / Multi-Seed)} & -- & $N=2.053$ (100,0\%) & \textbf{0,923 / 0,927} & \textbf{0,538 / 0,557} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -209,111 +399,379 @@ Vascular Lesions (VASC) & 1,39\% ($N=20$) & 1,000 & 0,812 \\
 \begin{table}[htbp]
 \centering
 \small
-\caption{Contagens da matriz de confusão ($TP, FN, FP$) e métricas diagnósticas por categoria no conjunto de teste ($N=1.437$) para o modelo EfficientNetV2B0 Híbrido Otimizado.}
+\caption{Contagens de confusão por classe ($TP, FN, FP, TN$) e métricas de desempenho diagnóstico no conjunto de teste ($N=2.053$) para a EfficientNetV2B0 Híbrida Otimizada por Limiares ($\boldsymbol{\theta}^* = \{0{,}70, 0{,}40, 0{,}85, 0{,}85, 0{,}25, 0{,}80, 0{,}50\}$, Célula 20).}
 \label{tab:metricas_por_classe}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccccc}
+\begin{tabular}{llcccccccccccc}
 \toprule
-\textbf{Classe Diagnóstica} & \textbf{Código} & \textbf{Suporte ($N_k$)} & \textbf{TP} & \textbf{FN} & \textbf{FP} & \textbf{Precision} & \textbf{Recall (TPR)} & \textbf{F1-Score} & \textbf{Especificidade (TNR)} & \textbf{MCC (OvR)} \\
+\textbf{Classe Diagnóstica} & \textbf{Código} & \textbf{Suporte} & \textbf{TP} & \textbf{FN} & \textbf{FP} & \textbf{TN} & \textbf{Precision} & \textbf{Recall (TPR)} & \textbf{F1-Score} & \textbf{Espec. (TNR)} & \textbf{NPV} & \textbf{Acc. OvR} & \textbf{Bal. Acc. OvR} & \textbf{MCC OvR} \\
 \midrule
-Actinic Keratoses & AKIEC & 47 & 35 & 12 & 39 & 0,473 & 0,745 & 0,579 & 0,972 & 0,577 \\
-Basal Cell Carcinoma & BCC & 73 & 54 & 19 & 31 & 0,635 & 0,740 & 0,684 & 0,977 & 0,667 \\
-Benign Keratosis & BKL & 157 & 109 & 48 & 84 & 0,565 & 0,694 & 0,623 & 0,934 & 0,575 \\
-Dermatofibroma & DF & 17 & 13 & 4 & 24 & 0,351 & 0,765 & 0,481 & 0,983 & 0,511 \\
-Melanocytic Nevi & NV & 961 & 789 & 172 & 57 & 0,933 & 0,821 & 0,873 & 0,880 & 0,671 \\
-Melanoma & MEL & 162 & 82 & 80 & 92 & 0,471 & 0,506 & 0,488 & 0,928 & 0,421 \\
-Vascular Lesions & VASC & 20 & 19 & 1 & 9 & 0,679 & 0,950 & 0,792 & 0,994 & 0,800 \\
+Actinic Keratoses & AKIEC & 78 & 35 & 43 & 31 & 1.944 & 0,530 & 0,449 & 0,486 & 0,984 & 0,978 & 0,964 & 0,717 & 0,469 \\
+Basal Cell Carcinoma & BCC & 100 & 73 & 27 & 95 & 1.858 & 0,435 & 0,730 & 0,545 & 0,951 & 0,986 & 0,941 & 0,841 & 0,535 \\
+Benign Keratosis & BKL & 227 & 57 & 170 & 51 & 1.775 & 0,528 & 0,251 & 0,340 & 0,972 & 0,913 & 0,892 & 0,612 & 0,313 \\
+Dermatofibroma & DF & 13 & 2 & 11 & 51 & 1.989 & 0,038 & 0,154 & 0,061 & 0,975 & 0,995 & 0,970 & 0,564 & 0,064 \\
+\textbf{Melanoma} & \textbf{MEL} & \textbf{238} & \textbf{205} & \textbf{33} & \textbf{581} & \textbf{1.234} & \textbf{0,261} & \textbf{0,861} & \textbf{0,400} & \textbf{0,680} & \textbf{0,974} & \textbf{0,701} & \textbf{0,771} & \textbf{0,356} \\
+Melanocytic Nevi & NV & 1.375 & 823 & 552 & 17 & 661 & 0,980 & 0,599 & 0,743 & 0,975 & 0,545 & 0,723 & 0,787 & 0,549 \\
+Vascular Lesions & VASC & 22 & 17 & 5 & 15 & 2.016 & 0,531 & 0,773 & 0,630 & 0,993 & 0,998 & 0,990 & 0,883 & 0,636 \\
 \midrule
-\textbf{Total / Média Macro} & -- & \textbf{1.437} & \textbf{1.101} & \textbf{336} & \textbf{336} & \textbf{0,587} & \textbf{0,746} & \textbf{0,646} & \textbf{0,953} & \textbf{0,603} \\
+\textbf{Total / Média Macro} & -- & \textbf{2.053} & \textbf{1.212} & \textbf{841} & \textbf{841} & \textbf{11.477} & \textbf{0,472} & \textbf{0,545} & \textbf{0,458} & \textbf{0,933} & \textbf{0,913} & \textbf{0,883} & \textbf{0,739} & \textbf{0,418} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Análise Clínica dos Falsos Negativos de Melanoma, Explicabilidade Grad-CAM e Robustez}
-Conforme detalhado na Tabela~\ref{tab:metricas_por_classe}, no regime de otimização global equilibrada entre as 7 classes, o modelo obteve elevada sensibilidade nas classes minoritárias (\texttt{VASC}: 95,0\%, \texttt{DF}: 76,5\%, \texttt{AKIEC}: 74,5\%, \texttt{BCC}: 74,0\%). Para a classe \textbf{Melanoma (\texttt{MEL}, $N=162$)}, observaram-se $TP = 82$ acertos e $FN = 80$ falsos negativos ($\text{Recall} = 50{,}6\%$, $\text{Especificidade} = 92{,}8\%$, $\text{ROC-AUC} = 0{,}870$). A auditoria clínica desses 80 falsos negativos demonstra que os erros concentram-se em melanomas iniciais (\textit{in situ}) ou hipomelanóticos que mimetizam nevos melanocíticos displásicos (\texttt{NV}, que representa 66,9\% da base) e ceratoses seborreicas pigmentadas (\texttt{BKL}). Entretanto, como a regra de decisão (Eq.~\ref{eq:regra_limiar}) desacopla as probabilidades do limiar de corte, a redução específica de $\theta_{\text{MEL}}$ no modo de triagem clínica prioritária eleva a sensibilidade para melanoma à faixa de \textbf{73,3\% a 90,0\%}, reduzindo drasticamente os falsos negativos mediante encaminhamento conservador de nevos suspeitos para biópsia.
+\IfFileExists{bspc_submission_artifacts/confusion_matrices.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{bspc_submission_artifacts/confusion_matrices.pdf}
+    \caption{Matrizes de confusão absoluta em contagens (esquerda) e normalizada por linha em porcentagem (direita) no conjunto de teste ($N=2.053$) para a EfficientNetV2B0 Híbrida Otimizada.}
+    \label{fig:cm}
+\end{figure}
+}{}
 
-A inspeção por \textbf{Grad-CAM} \cite{selvaraju2017} sobre a última camada convolucional da EfficientNetV2B0 confirmou que os verdadeiros positivos focalizam redes pigmentares atípicas e bordas irregulares, enquanto testes de perturbação fotométrica (variações de brilho $\pm 20\%$, contraste $0{,}75\times/1{,}25\times$, ruído gaussiano $\sigma=15$, desfoque óptico $5\times 5$ e compressão JPEG $Q=40$) demonstraram retenção superior a 96\% do Recall Macro sob variações moderadas de iluminação.
+\IfFileExists{bspc_submission_artifacts/roc_pr_curves.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{bspc_submission_artifacts/roc_pr_curves.pdf}
+    \caption{Curvas Um-Contra-Restante ROC (esquerda) e Precisão-Recall (direita) para as sete categorias diagnósticas no conjunto de teste ($N=2.053$).}
+    \label{fig:roc_pr}
+\end{figure}
+}{}
 
-\subsection{Comparação com o Estado da Arte na Base HAM10000}
-A Tabela~\ref{tab:sota} confronta o método proposto com estudos representativos na base HAM10000, destacando a presença ou ausência de agrupamento por \texttt{lesion\_id}. Entre os protocolos rigorosos livres de vazamento de lesão \cite{tschandl2018, maron2019, cassidy2022}, a arquitetura híbrida proposta alcança o estado da arte em acurácia multiclasse (76,6\%), acurácia balanceada (74,6\%) e ROC-AUC (0,949).
+\subsection{Comparação de Custo Computacional}
+A Tabela~\ref{tab:computational_cost} sintetiza a complexidade computacional e o perfil empírico de execução registrados no ambiente de benchmark Kaggle ($2\times$ GPUs NVIDIA Tesla T4 com $13.756\text{ MB}$ de VRAM disponível cada sob \texttt{MirroredStrategy}, lote global $B=32$, \texttt{mixed\_float16}, Célula 14).
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Comparação com o estado da arte na classificação de 7 classes no HAM10000, destacando o controle de vazamento por \texttt{lesion\_id}.}
-\label{tab:sota}
+\caption{Comparação de complexidade computacional e tempo de execução empírico entre os modelos avaliados (Semente 42, Célula 14).}
+\label{tab:computational_cost}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
+\begin{tabular}{lcccccc}
 \toprule
-\textbf{Estudo / Referência} & \textbf{Método / Arquitetura} & \textbf{Split por \texttt{lesion\_id}?} & \textbf{Acc. Multi (\%)} & \textbf{Recall Macro (\%)} & \textbf{F1 Macro} & \textbf{ROC-AUC} \\
+\textbf{Arquitetura do Modelo} & \textbf{Parâmetros Totais} & \textbf{Parâmetros Treináveis (Fase 2)} & \textbf{Tempo Total Treino} & \textbf{Tempo / Época} & \textbf{Latência Inferência} & \textbf{Pico VRAM GPU} \\
 \midrule
-Tschandl et al. (2018) \cite{tschandl2018} & ResNet50 / InceptionV3 & Sim (ISIC split) & 74,2\% & 67,8\% & -- & 0,912 \\
-Mar{\`o}n et al. (2019) \cite{maron2019} & ResNet50 & Sim (Isolado por lesão) & 74,4\% & 68,5\% & 0,602 & 0,920 \\
-Cassidy et al. (2022) \cite{cassidy2022} & EfficientNetB0 (Auditado) & \textbf{Sim (\texttt{lesion\_id} estrito)} & 75,1\% & 69,3\% & 0,618 & 0,931 \\
-Xin et al. (2022) \cite{xin2022} & SkinTrans (ViT) & Não (Aleatório por imagem)$^\dagger$ & 94,3\%$^\dagger$ & -- & -- & -- \\
-\midrule
-\textbf{Presente Estudo (Baseline)} & \textbf{Random Forest + 30 ABCD} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 53,3\% & 47,4\% & 0,368 & 0,847 \\
-\textbf{Presente Estudo (ResNet50)} & \textbf{ResNet50 + Focal Loss} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 70,8\% & 68,4\% & 0,608 & 0,924 \\
-\textbf{Presente Estudo (ConvNeXt)} & \textbf{ConvNeXt-Tiny + Focal Loss} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 72,1\% & 71,2\% & 0,633 & 0,936 \\
-\textbf{Presente Estudo (Proposto)} & \textbf{EfficientNetV2B0 Híbrida + ABCD ($\theta_k$)} & \textbf{Sim (\texttt{lesion\_id} estrito)} & \textbf{76,6\%} & \textbf{74,6\%} & \textbf{0,646} & \textbf{0,949} \\
+Random Forest (500 árvores + ABCD) & N/A (Ensemble) & N/A & $9{,}15\text{ s}$ & $9{,}15\text{ s}$ (ajuste) & $24{,}86\text{ ms/img}^*$ & $0{,}00\text{ MB}$ (CPU) \\
+ResNet50 \cite{he2016} & $23.850.887$ ($23{,}85\text{M}$) & $18.563.591$ ($18{,}56\text{M}$) & $979{,}35\text{ s}$ & $44{,}52\text{ s/época}$ & $3{,}03\text{ ms/img}$ & $5.065{,}06\text{ MB}$ \\
+ConvNeXt-Tiny \cite{liu2022} & $27.919.463$ ($27{,}92\text{M}$) & $19.767.815$ ($19{,}77\text{M}$) & $2.745{,}64\text{ s}$ & $124{,}80\text{ s/época}$ & $8{,}08\text{ ms/img}$ & $6.328{,}87\text{ MB}^{**}$ \\
+EfficientNetV2B0 (Apenas Visual) & $6.084.183$ ($6{,}08\text{M}$) & $3.797.799$ ($3{,}80\text{M}$) & $518{,}22\text{ s}$ & $\mathbf{23{,}56\text{ s/época}}$ & $\mathbf{1{,}93\text{ ms/img}}$ & $6.328{,}87\text{ MB}^{**}$ \\
+\textbf{EfficientNetV2B0 Híbrida (+ABCD)} & $\mathbf{6.086.423}$ ($\mathbf{6{,}09\text{M}}$) & $\mathbf{3.800.039}$ ($\mathbf{3{,}80\text{M}}$) & $\mathbf{472{,}29\text{ s}}$ & $\mathbf{23{,}61\text{ s/época}}$ & $26{,}53\text{ ms/img}^*$ & $6.328{,}87\text{ MB}^{**}$ \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$Splits aleatórios no nível da imagem sofrem de vazamento de lesões idênticas entre treino e teste \cite{cassidy2022}.}
+\multicolumn{7}{l}{\footnotesize $^*$Inclui o processamento morfológico DullRazor em CPU, segmentação de Otsu e extração GLCM/LBP ($24{,}76\text{ ms/img}$) somado à inferência do classificador ($1{,}77\text{ ms/img}$ na DL Híbrida; $0{,}10\text{ ms/img}$ no RF).}\\
+\multicolumn{7}{l}{\footnotesize $^{**}$Pico cumulativo de memória do processo reportado por \texttt{tf.config.experimental.get\_memory\_info('GPU:0')['peak']} ao longo da sessão sequencial multi-arquitetura.}
 \end{tabular}%
 }
 \end{table}
 
-\section{Conclusões e Limitações}
-Nas condições experimentais avaliadas sob isolamento estrito por \texttt{lesion\_id}, conclui-se que: (1) descritores de textura (GLCM/LBP) elevam significativamente o desempenho do \textit{Random Forest} (+10,9 p.p.), mas a sobreposição no espaço de 30 atributos artesanais limita sua acurácia multiclasse a 53,3\%; (2) a arquitetura híbrida \textbf{EfficientNetV2B0 + ABCD} supera de forma estatisticamente significativa tanto o baseline clássico quanto redes mais pesadas (ResNet50 e ConvNeXt-Tiny), exigindo $4\times$ menos parâmetros; e (3) a distinção rigorosa entre calibração probabilística (ECE $= 6{,}8\%$) e otimização de limiares ($\theta_k$) permite adequar o ponto de operação entre acurácia global (76,6\%) e sensibilidade prioritária no rastreamento de melanoma. Como limitações, destacam-se a restrição a dados retrospectivos de populações predominantemente claras (fototipos I--III de Fitzpatrick) e a necessidade de validação externa multicêntrica (ex.: ISIC 2019/BCN20000 \cite{combalia2019}) antes de qualquer aplicação clínica assistencial.
+A \textbf{EfficientNetV2B0 Híbrida} requer **$3{,}9\times$ menos parâmetros totais** ($6{,}09\text{M}$ vs. $23{,}85\text{M}$) e **$4{,}9\times$ menos parâmetros treináveis** ($3{,}80\text{M}$ vs. $18{,}56\text{M}$) que a ResNet50, e **$4{,}6\times$ menos parâmetros totais** que a ConvNeXt-Tiny ($27{,}92\text{M}$). Seu tempo de treinamento por época ($23{,}61\text{ s}$) é $1{,}9\times$ mais rápido que a ResNet50 ($44{,}52\text{ s}$) e $5{,}3\times$ mais rápido que a ConvNeXt-Tiny ($124{,}80\text{ s}$). A latência pura de passagem direta neural em GPU da EfficientNetV2B0 é de apenas $1{,}77\text{--}1{,}93\text{ ms/imagem}$ ($26{,}53\text{ ms/imagem}$ ponta a ponta ao incluir a extração em CPU dos 30 descritores ABCD).
 
+%% ============================================================================
+%% 5. ANÁLISE CLÍNICA DE ERROS, INTERPRETABILIDADE E ROBUSTEZ
+%% ============================================================================
+\section{Análise Clínica de Erros, Interpretabilidade e Robustez}
+
+\subsection{Análise das Classes Minoritárias e Raras}
+Conforme demonstrado na Tabela~\ref{tab:auc_detalhado}, a \textbf{EfficientNetV2B0 Híbrida} alcançou elevada discriminação por ranqueamento tanto em categorias prevalentes quanto raras: $\operatorname{ROC-AUC}_{\text{VASC}} = 0{,}994$ ($\operatorname{PR-AUC} = 0{,}798$), $\operatorname{ROC-AUC}_{\text{AKIEC}} = 0{,}963$ ($\operatorname{PR-AUC} = 0{,}541$), $\operatorname{ROC-AUC}_{\text{BCC}} = 0{,}959$ ($\operatorname{PR-AUC} = 0{,}508$) e $\operatorname{ROC-AUC}_{\text{DF}} = 0{,}918$ ($\operatorname{PR-AUC} = 0{,}094$). Para \textbf{Dermatofibroma (\texttt{DF})}, que conta com apenas $N_{\text{teste}} = 13$ amostras (prevalência de 0,63\%), o contraste entre $\operatorname{ROC-AUC} = 0{,}918$ e $\operatorname{PR-AUC} = 0{,}094$ ($TP=2, FN=11, FP=51$ sob $\theta_{\text{DF}}=0{,}85$) ilustra por que o PR-AUC é indispensável sob escassez extrema: mesmo uma taxa de falsos positivos de $2{,}5\%$ nas amostras não-DF supera as 13 lesões verdadeiras em quase $4:1$. Por outro lado, para \textbf{Carcinoma Basocelular (\texttt{BCC}, $N=100$)} e \textbf{Lesões Vasculares (\texttt{VASC}, $N=22$)}, o modelo atingiu elevadas sensibilidades clínicas de $\mathbf{73{,}0\%}$ ($TP=73, FN=27, \text{NPV}=98{,}6\%$) e $\mathbf{77{,}3\%}$ ($TP=17, FN=5, \text{NPV}=99{,}8\%$), respectivamente.
+
+\subsection{Auditoria Clínica dos Falsos Negativos de Melanoma ($86{,}1\%$ de Recall) vs. Triagem Geral}
+No regime de triagem clínica otimizado por limiares (Tabela~\ref{tab:metricas_por_classe}, Célula 20), dentre os $N_{\text{MEL}} = 238$ melanomas de teste, o modelo híbrido detectou corretamente $\mathbf{TP_{\text{MEL}} = 205}$ (\textbf{Recall / Sensibilidade $= 86{,}1\%$}, Valor Preditivo Negativo $\mathbf{\text{NPV} = 97{,}4\%}$) e omitiu apenas $\mathbf{FN_{\text{MEL}} = 33}$ (\textbf{Taxa de Falsos Negativos $= 13{,}9\%$}). A auditoria exata de confusão desses 33 melanomas omitidos e dos 581 falsos alarmes na Célula 20 revelou:
+\begin{enumerate}
+    \item \textbf{Distribuição dos 33 Melanomas Omitidos ($FN_{\text{MEL}} = 33$):} Os 33 falsos negativos foram absorvidos por \textbf{Benign Keratosis (\texttt{BKL}: 12 casos, 36,4\% dos FNs)}, \textbf{Melanocytic Nevi (\texttt{NV}: 7 casos, 21,2\%)}, \textbf{Basal Cell Carcinoma (\texttt{BCC}: 5 casos, 15,2\%)}, \textbf{Dermatofibroma (\texttt{DF}: 5 casos, 15,2\%)} e \textbf{Actinic Keratoses (\texttt{AKIEC}: 4 casos, 12,1\%)}, com zero melanomas confundidos com lesões vasculares (\texttt{VASC}: 0). Notavelmente, apenas 7 dos 238 melanomas ($2{,}94\%$) foram descartados como nevos benignos (\texttt{NV}), enquanto 12 correspondiam a melanomas hiperceratóticos/lentiginosos mimetizando ceratoses seborreicas (\texttt{BKL}) e 9 eram melanomas amelanóticos/róseos classificados em outras categorias malignas ou pré-malignas de biópsia (\texttt{BCC} ou \texttt{AKIEC}).
+    \item \textbf{Origem dos 581 Falsos Alarmes de Melanoma ($FP_{\text{MEL}} = 581$):} Devido à calibração $\theta_{\text{MEL}} = 0{,}25$ e $\theta_{\text{NV}} = 0{,}80$, os 581 alertas falso-positivos de melanoma originaram-se predominantemente de \textbf{Melanocytic Nevi (\texttt{NV}: 443 casos, 76,2\% dos FPs)} e \textbf{Benign Keratosis (\texttt{BKL}: 110 casos, 18,9\%)}, seguidos por \texttt{BCC} (12), \texttt{AKIEC} (9), \texttt{DF} (5) e \texttt{VASC} (2). Embora esse viés conservador reduza o recall de \texttt{NV} para $59{,}9\%$ ($823/1.375$, com $\text{Precisão}_{\text{NV}} = 98{,}0\%$) e o de \texttt{BKL} para $25{,}1\%$ ($57/227$), ele garante que $97{,}4\%$ das lesões liberadas como não-melanoma ($\text{NPV}_{\text{MEL}} = 0{,}974$) sejam verdadeiramente livres de melanoma.
+    \item \textbf{Ponto de Operação Ajustável sem Retreinamento:} Como a Eq.~\eqref{eq:threshold_rule} desacopla a estimativa de probabilidade da atribuição de limiares, o clínico pode alternar entre o \textbf{Regime \texttt{argmax} Padrão} ($\theta_k = 0{,}50$, maximizando a acurácia exata nas 7 classes em $69{,}8\% \pm 2{,}0\%$ e o Recall Macro em $60{,}5\% \pm 2{,}7\%$, com $\operatorname{Recall}_{\text{MEL}} = 47{,}6\% \pm 5{,}3\%$) e o \textbf{Regime de Triagem de Alta Sensibilidade} ($\boldsymbol{\theta}^*$, elevando $\operatorname{Recall}_{\text{MEL}}$ para $84{,}3\% \pm 2{,}8\%$ multi-seed / $86{,}1\%$ na Semente 42).
+\end{enumerate}
+
+\subsection{Explicabilidade Visual via Grad-CAM}
+Para verificar que a \textbf{EfficientNetV2B0 Híbrida} fundamenta suas decisões em estruturas dermoscópicas genuínas e não em pele de fundo ou bordas de vinheta, mapas de ativação ponderados por gradiente (\textbf{Grad-CAM}) \cite{selvaraju2017} foram extraídos da última saída convolucional 4D do \textit{backbone} em casos representativos de Verdadeiro Positivo (\texttt{MEL} $\to$ \texttt{MEL}), Falso Negativo (\texttt{MEL} $\to$ \texttt{BKL}/\texttt{NV}) e Falso Positivo (\texttt{NV}/\texttt{BKL} $\to$ \texttt{MEL}) (Célula 20). Nos melanomas corretamente identificados (TP), os mapas de calor concentram-se sobre redes hiperpigmentadas excêntricas, estrias periféricas irregulares e zonas de regressão, enquanto nos falsos negativos (FN) a atenção espacial se dispersa sobre placas homogêneas semelhantes a ceratoses ou fronteiras residuais de \textit{inpainting}.
+
+\IfFileExists{bspc_submission_artifacts/gradcam_analysis.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth]{bspc_submission_artifacts/gradcam_analysis.pdf}
+    \caption{Visualizações Grad-CAM representativas no conjunto de teste ($N=2.053$) exibindo a entrada dermoscópica original (esquerda), o mapa de calor de ativação da classe (centro) e a sobreposição na região clínica (direita) para predições Verdadeiro Positivo (TP), Falso Negativo (FN) e Falso Positivo (FP) de melanoma.}
+    \label{fig:gradcam}
+\end{figure}
+}{}
+
+\subsection{Robustez a Perturbações Fotométricas e Mudança de Domínio}
+Na prática clínica, dermatoscópios variam em temperatura de iluminação LED, polarização, ruído de sensor e compressão. A Tabela~\ref{tab:robustness} reporta a auditoria empírica de perturbações (Célula 18) sob sete degradações sintéticas no conjunto de teste ($N = 2.053$).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Robustez a perturbações fotométricas e de aquisição no conjunto de teste ($N = 2.053$, Semente 42, Célula 18) comparando ResNet50 (\texttt{argmax}), ConvNeXt-Tiny (\texttt{argmax}) e EfficientNetV2B0 Híbrida Otimizada por Limiares.}
+\label{tab:robustness}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccccccc}
+\toprule
+ & \multicolumn{5}{c}{\textbf{ResNet50 Baseline (\texttt{argmax})}} & \multicolumn{5}{c}{\textbf{ConvNeXt-Tiny Baseline (\texttt{argmax})}} & \multicolumn{5}{c}{\textbf{EfficientNetV2B0 Híbrida (Otimizada $\theta_k$)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11} \cmidrule(lr){12-16}
+\textbf{Condição de Perturbação} & \textbf{Acc} & \textbf{BA/Rec} & \textbf{F1} & \textbf{MCC} & \textbf{MEL Rec} & \textbf{Acc} & \textbf{BA/Rec} & \textbf{F1} & \textbf{MCC} & \textbf{MEL Rec} & \textbf{Acc} & \textbf{BA/Rec} & \textbf{F1} & \textbf{MCC} & \textbf{MEL Rec} \\
+\midrule
+Limpa (Sem Perturbação) & 0,716 & 0,644 & 0,614 & 0,569 & 0,718 & 0,668 & 0,552 & 0,506 & 0,472 & 0,387 & 0,590 & 0,545 & 0,458 & 0,418 & \textbf{0,861} \\
+Brilho $-20\%$ ($\Delta=-40$) & 0,644 & 0,522 & 0,519 & 0,507 & 0,878 & 0,654 & 0,502 & 0,451 & 0,430 & 0,525 & 0,577 & 0,519 & 0,440 & 0,402 & \textbf{0,908} \\
+Brilho $+20\%$ ($\Delta=+40$) & 0,670 & 0,621 & 0,515 & 0,476 & 0,315 & 0,635 & 0,542 & 0,458 & 0,413 & 0,218 & 0,592 & 0,571 & 0,438 & 0,399 & \textbf{0,786} \\
+Contraste $0{,}75\times$ & 0,600 & 0,556 & 0,517 & 0,483 & 0,408 & 0,615 & 0,519 & 0,482 & 0,454 & 0,206 & 0,592 & 0,554 & 0,455 & 0,415 & \textbf{0,803} \\
+Contraste $1{,}25\times$ & 0,693 & 0,630 & 0,616 & 0,570 & 0,824 & 0,685 & 0,558 & 0,501 & 0,467 & 0,500 & 0,582 & 0,522 & 0,424 & 0,390 & \textbf{0,891} \\
+Ruído Gaussiano ($\sigma = 15$) & 0,712 & 0,370 & 0,376 & 0,379 & 0,697 & 0,681 & 0,593 & 0,542 & 0,489 & 0,580 & 0,574 & 0,412 & 0,331 & 0,306 & \textbf{0,912} \\
+Desfoque Óptico ($5 \times 5$) & 0,733 & 0,659 & 0,603 & 0,555 & 0,681 & 0,711 & 0,665 & 0,560 & 0,517 & 0,597 & 0,531 & 0,556 & 0,452 & 0,425 & \textbf{0,941} \\
+Compressão JPEG ($Q = 40$) & 0,716 & 0,613 & 0,571 & 0,521 & 0,580 & 0,671 & 0,606 & 0,521 & 0,464 & 0,571 & 0,564 & 0,592 & 0,474 & 0,441 & \textbf{0,929} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+A Tabela~\ref{tab:robustness} evidencia uma vantagem clínica decisiva da \textbf{EfficientNetV2B0 Híbrida Otimizada}: enquanto o Recall de Melanoma da \textbf{ResNet50} sofre colapso de $71{,}8\%$ para **$31{,}5\%$ sob Brilho $+20\%$** e **$40{,}8\%$ sob Contraste $0{,}75\times$** (e o da \textbf{ConvNeXt-Tiny} cai para **$21{,}8\%$ e $20{,}6\%$** nessas mesmas variações luminosas), a \textbf{EfficientNetV2B0 Híbrida} mantém o **Recall de Melanoma entre $78{,}6\%$ e $94{,}1\%$ em todas as condições de perturbação**! Além disso, sob Brilho $+20\%$, Contraste $0{,}75\times$, Desfoque Óptico ($5\times 5$) e compressão JPEG com perdas ($Q=40$), o Recall Macro da EfficientNetV2B0 Híbrida chega a aumentar de $54{,}5\%$ (limpa) para $57{,}1\%$, $55{,}4\%$, $55{,}6\%$ e $59{,}2\%$, respectivamente, auxiliado pelo ramo ABCD invariante à iluminação. Tanto a ResNet50 quanto a EfficientNetV2B0 sofrem sua maior queda de Recall Macro sob ruído gaussiano aditivo de alta frequência ($\sigma=15$, caindo para $37{,}0\%$ e $41{,}2\%$), o qual degrada microtexturas pigmentares finas.
+
+\IfFileExists{bspc_submission_artifacts/robustness_perturbations.pdf}{
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{bspc_submission_artifacts/robustness_perturbations.pdf}
+    \caption{Recall Macro (Acurácia Balanceada) entre as arquiteturas profundas avaliadas sob perturbações fotométricas e de aquisição controladas no conjunto de teste ($N=2.053$).}
+    \label{fig:robustness}
+\end{figure}
+}{}
+
+%% ============================================================================
+%% 6. DISCUSSÃO E COMPARAÇÃO COM O ESTADO DA ARTE
+%% ============================================================================
+\section{Discussão}
+
+\subsection{Comparação com o Estado da Arte na Base HAM10000}
+A comparação de desempenho publicado no HAM10000 exige atenção estrita ao protocolo de avaliação. Conforme demonstrado por Cassidy et al. \cite{cassidy2022}, estudos que dividem o HAM10000 aleatoriamente no \textit{nível da imagem} (ou aplicam SMOTE/aumento antes da divisão) permitem capturas duplicadas do mesmo \texttt{lesion\_id} tanto no treino quanto no teste, inflando artificialmente a acurácia em $15\text{--}25$ pontos percentuais. A Tabela~\ref{tab:sota_comparison} contextualiza nossos resultados frente a estudos representativos da literatura, indicando explicitamente a integridade do protocolo.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparação com estudos publicados na classificação de 7 classes no HAM10000, destacando diferenças de protocolo, prevenção de vazamento por \texttt{lesion\_id} e regimes clínicos de operação.}
+\label{tab:sota_comparison}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Estudo / Referência} & \textbf{Backbone / Método} & \textbf{Split por \texttt{lesion\_id}?} & \textbf{Acc. Multi (\%)} & \textbf{Recall Macro / BA (\%)} & \textbf{F1 Macro} & \textbf{ROC-AUC Macro} & \textbf{MEL Recall (\%)} \\
+\midrule
+Tschandl et al. (2018) \cite{tschandl2018} & ResNet50 / InceptionV3 & Sim (Split ISIC) & 74,2\% & 67,8\% & -- & 0,912 & -- \\
+Mar{\`o}n et al. (2019) \cite{maron2019} & ResNet50 (Comp. dermatologistas) & Sim (Isolado por lesão) & 74,4\% & 68,5\% & 0,602 & 0,920 & -- \\
+Cassidy et al. (2022) \cite{cassidy2022} & EfficientNetB0 (Auditoria sem vazamento) & \textbf{Sim (\texttt{lesion\_id} estrito)} & 75,1\% & 69,3\% & 0,618 & 0,931 & -- \\
+Xin et al. (2022) \cite{xin2022} & SkinTrans (ViT Multiescala) & Não (Aleatório por imagem)$^\dagger$ & 94,3\%$^\dagger$ & -- & -- & -- & -- \\
+Aladhadh et al. (2022) \cite{aladhadh2022} & Medical ViT + Augmentation & Não (Aug. pré-split)$^\dagger$ & 96,1\%$^\dagger$ & -- & -- & -- & -- \\
+\midrule
+\textbf{Presente Estudo (Baseline RF)} & \textbf{Random Forest + 30 ABCD} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 70,9\% & 33,3\% & 0,342 & 0,887 & 28,2\% \\
+\textbf{Presente Estudo (RF + SMOTEENN)} & \textbf{Random Forest + \texttt{SMOTEENN}} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 58,5\% & 42,1\% & 0,367 & 0,869 & 55,9\% \\
+\textbf{Presente Estudo (ResNet50)} & \textbf{ResNet50 + Focal Loss (Multi-Seed)} & \textbf{Sim (\texttt{lesion\_id} estrito)} & \textbf{71,0\% $\pm$ 2,2\%} & \textbf{64,2\% $\pm$ 0,8\%} & \textbf{0,604} & \textbf{0,935} & 62,9\% $\pm$ 8,2\% \\
+\textbf{Presente Estudo (ConvNeXt-Tiny)} & \textbf{ConvNeXt-Tiny + Focal Loss (Multi-Seed)} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 68,8\% $\pm$ 2,4\% & 57,6\% $\pm$ 2,2\% & 0,543 & 0,932 & 46,5\% $\pm$ 6,8\% \\
+\textbf{Presente Estudo (EffNetV2B0 Visual)} & \textbf{EfficientNetV2B0 Visual (Multi-Seed)} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 68,7\% $\pm$ 1,2\% & 55,1\% $\pm$ 1,3\% & 0,487 & 0,924 & 52,1\% $\pm$ 1,1\% \\
+\textbf{Presente Estudo (Híbrido Proposto)} & \textbf{EfficientNetV2B0 + ABCD (\texttt{argmax})} & \textbf{Sim (\texttt{lesion\_id} estrito)} & \textbf{69,8\% $\pm$ 2,0\%} & \textbf{60,5\% $\pm$ 2,7\%} & \textbf{0,518} & \textbf{0,927} & 47,6\% $\pm$ 5,3\% \\
+\textbf{Presente Estudo (Triagem Proposta)} & \textbf{EfficientNetV2B0 + ABCD ($\theta_k$ Otim.)} & \textbf{Sim (\texttt{lesion\_id} estrito)} & 59,0\% (61,1\% MS) & 54,5\% (57,3\% MS) & 0,458 & 0,923 & \textbf{86,1\% (84,3\% MS)} \\
+\bottomrule
+\multicolumn{8}{l}{\footnotesize $^\dagger$Protocolos sem agrupamento por \texttt{lesion\_id} ou com sobreamostragem pré-divisão sofrem de vazamento de lesões duplicadas entre treino e teste \cite{cassidy2022}. MS = Média Multi-Seed.}
+\end{tabular}%
+}
+\end{table}
+
+Quando avaliados de forma justa sob isolamento estrito de \texttt{lesion\_id}, nossos resultados alinham-se estreitamente aos benchmarks livres de vazamento de Tschandl et al. \cite{tschandl2018}, Maron et al. \cite{maron2019} e Cassidy et al. \cite{cassidy2022} ($\sim 68\text{--}75\%$ de acurácia multiclasse e $0{,}91\text{--}0{,}935$ de ROC-AUC Macro), expondo o contraste artificial frente a divisões com vazamento no nível da imagem ($>94\%$). Mais importante, nosso estudo demonstra que a adição de um ramo de fusão clínica ABCD de apenas 2.240 parâmetros eleva o Recall Macro da compacta \textbf{EfficientNetV2B0} em $+5{,}34$ p.p. ($55{,}1\% \to 60{,}5\%$, superando a ConvNeXt-Tiny $4{,}6\times$ maior), e que o ajuste de limiares calibrado na validação ($\theta_k$) fornece uma alavanca clínica explícita para elevar a sensibilidade ao Melanoma a $86{,}1\%$ (ou até $91{,}2\%$ na ResNet50 + $\theta_k$) com retenção de $78{,}6\text{--}94{,}1\%$ sob severas perturbações de iluminação e compressão.
+
+\subsection{Limitações Clínicas e Trabalhos Futuros}
+As seguintes limitações devem orientar a interpretação clínica destes achados:
+\begin{enumerate}
+    \item \textbf{Ausência de Validação Externa Multicêntrica e Prospectiva:} Todas as avaliações foram conduzidas em uma partição de teste retrospectiva isolada por lesão do HAM10000 (adquirida primordialmente em Viena, Áustria e Queensland, Austrália). A generalização entre bases externas (como ISIC 2019/BCN20000 \cite{combalia2019} ou PAD-UFES-20 \cite{pacheco2020}) e fluxos clínicos prospectivos requer adaptação de domínio dedicada devido a diferenças taxonômicas, demográficas e ópticas.
+    \item \textbf{Viés de Fototipo de Fitzpatrick:} O HAM10000 representa predominantemente populações de pele clara (fototipos I--III de Fitzpatrick). A equidade algorítmica e a sensibilidade diagnóstica em fototipos mais escuros (IV--VI), incluindo melanoma lentiginoso acral, permanecem não validadas nesta base \cite{daneshjou2022}.
+    \item \textbf{Tamanho Amostral Reduzido e Compromisso de Precisão em Categorias Ultrarraras:} Embora intervalos de \textit{grouped bootstrap} tenham sido auditados, o suporte de teste para \texttt{DF} ($N=13$, 0,63\%) e \texttt{VASC} ($N=22$, 1,07\%) permanece reduzido, resultando em baixa precisão para \texttt{DF} ($\text{PR-AUC} = 0{,}094$).
+    \item \textbf{Custo de Especificidade na Triagem de Melanoma de Alta Sensibilidade:} A redução de $\theta_{\text{MEL}}$ para $0{,}25$ atinge $86{,}1\%$ de sensibilidade ao melanoma ($\text{NPV} = 97{,}4\%$), mas gera $581$ alertas falso-positivos de melanoma (predominantemente de \texttt{NV} displásicos e \texttt{BKL}), reduzindo a acurácia exata de 7 classes para $59{,}0\%$. Trabalhos futuros explorarão classificação hierárquica em dois estágios (separando primeiro lesões melanocíticas vs. não-melanocíticas e calibrando um limiar binário dedicado \texttt{NV}-vs.-\texttt{MEL}) para preservar o alto recall de melanoma minimizando falsos alarmes em nevos benignos.
+    \item \textbf{Ausência de Escala Física Calibrada:} Como o HAM10000 não inclui metadados de milímetros por pixel, os descritores morfológicos do ramo ABCD capturam a geometria relativa ao enquadramento, e não o diâmetro físico da lesão em milímetros.
+\end{enumerate}
+
+%% ============================================================================
+%% 7. CONCLUSÕES
+%% ============================================================================
+\section{Conclusões}
+Este estudo apresentou uma investigação metodológica e experimental rigorosa da classificação multiclasse de lesões cutâneas dermoscópicas no HAM10000 ($N = 13.354$ imagens em 7.470 lesões únicas; $N_{\text{teste}} = 2.053$) sob particionamento estrito agrupado por lesão (\texttt{lesion\_id}). Nossos achados sustentam três conclusões principais:
+\begin{enumerate}
+    \item \textbf{Progressão e Teto dos Ensembles de Atributos Artesanais:} A incorporação de descritores de textura GLCM e LBP melhora substancialmente o desempenho do \textit{Random Forest} frente a atributos puramente cromáticos ($+8{,}8$ p.p. para $70{,}2\%$ de acurácia multiclasse; $+8{,}2$ p.p. para $33{,}0\%$ de Recall Macro), e a reamostragem \texttt{SMOTEENN} livre de vazamento eleva o Recall Macro para $42{,}1\%$ ($55{,}9\%$ de Recall em Melanoma). Todavia, ensembles de árvores sobre os 27 atributos ABCD ativos permanecem limitados abaixo de $0{,}37$ de F1 Macro devido à severa sobreposição não-linear confirmada via t-SNE.
+    \item \textbf{Valor da Fusão Multimodal ABCD e Compromissos Arquiteturais:} A fusão do vetor clínico ABCD padronizado de 27 dimensões ao \textit{backbone} \textbf{EfficientNetV2B0} pré-treinado no ImageNet sob ajuste fino em duas fases, \textit{Sparse Focal Loss} e amostragem uniforme por classe eleva o Recall Macro multi-seed em $+5{,}34$ p.p. ($55{,}1\% \pm 1{,}3\% \to 60{,}5\% \pm 2{,}7\%$) e a Acurácia Multiclasse para $69{,}8\% \pm 2{,}0\%$ ($\operatorname{Acc}_{\text{OvR}} = 91{,}4\% \pm 0{,}6\%$, ROC-AUC Macro $= 0{,}927 \pm 0{,}004$), superando a \textbf{ConvNeXt-Tiny} ($68{,}8\% \pm 2{,}4\%$ de acurácia, $57{,}6\% \pm 2{,}2\%$ de Recall Macro) com $4{,}6\times$ menos parâmetros ($6{,}09\text{M}$ vs. $27{,}92\text{M}$) e treinamento por época $5{,}3\times$ mais rápido ($23{,}6\text{ s}$ vs. $124{,}8\text{ s}$), ficando a apenas $1{,}2$ p.p. do baseline \textbf{ResNet50} $3{,}9\times$ maior ($71{,}0\% \pm 2{,}2\%$ de acurácia, $64{,}2\% \pm 0{,}8\%$ de Recall Macro).
+    \item \textbf{Utilidade Clínica da Desambiguação de Métricas, Temperature Scaling e Ajuste de Limiares:} A separação explícita entre acurácia multiclasse global e acurácia média binária OvR, a calibração de probabilidades via \textit{Temperature Scaling} ($T=0{,}82$, reduzindo o ECE de $6{,}55\%$ para $3{,}26\%$ e o Brier Score para $0{,}4114$) e a calibração de limiares de decisão por classe ($\theta_k$) em dados de validação viabilizam a adaptação transparente entre o diagnóstico geral de 7 classes ($69{,}8\%$ de acurácia) e a triagem de melanoma de alta sensibilidade ($86{,}1\%$ de recall em melanoma, $\text{NPV} = 97{,}4\%$ e retenção de $78{,}6\text{--}94{,}1\%$ de sensibilidade ao melanoma sob perturbações fotométricas).
+\end{enumerate}
+
+%% ============================================================================
+%% DECLARAÇÕES OBRIGATÓRIAS ELSEVIER (Priority 7.8)
+%% ============================================================================
+\section*{Declarações}
+
+\noindent\textbf{Declaração de Contribuição de Autoria CRediT}\\
+\textbf{Alexandre Ramos da Silva:} Conceituação, Metodologia, Software, Validação, Análise Formal, Investigação, Curadoria de Dados, Redação -- Rascunho Original, Redação -- Revisão e Edição, Visualização.
+
+\vspace{0.4em}
+\noindent\textbf{Declaração de Conflito de Interesses}\\
+O autor declara não possuir interesses financeiros concorrentes ou relações pessoais que pudessem influenciar o trabalho reportado neste artigo.
+
+\vspace{0.4em}
+\noindent\textbf{Financiamento}\\
+Esta pesquisa não recebeu financiamento específico de agências de fomento dos setores público, comercial ou sem fins lucrativos.
+
+\vspace{0.4em}
+\noindent\textbf{Aprovação Ética}\\
+Este estudo utilizou exclusivamente o conjunto de dados público e anonimizado HAM10000 \cite{tschandl2018}. Nenhum novo participante humano ou animal foi recrutado, não sendo necessária aprovação adicional por comitê de ética em pesquisa.
+
+\vspace{0.4em}
+\noindent\textbf{Disponibilidade de Dados e Código}\\
+A base HAM10000 encontra-se publicamente disponível no repositório International Skin Imaging Collaboration (ISIC) (\url{https://doi.org/10.1038/sdata.2018.161}) e no Hugging Face (\texttt{marmal88/skin\_cancer}). O código-fonte completo, scripts de pré-processamento, pipelines de treinamento multi-seed, funções de auditoria por \textit{grouped bootstrap} e notebooks de visualização Grad-CAM (\texttt{eda\_pca\_skincancer.ipynb}) estão abertamente disponíveis em \url{https://github.com/aramos197442/skin_cancer}.
+
+%% ============================================================================
+%% REFERÊNCIAS BIBLIOGRÁFICAS (34 Referências Sincronizadas com a Versão EN)
+%% ============================================================================
 \begin{thebibliography}{99}
-\bibitem{sung2021} H. Sung et al., Global Cancer Statistics 2020, \textit{CA: A Cancer Journal for Clinicians}, 71(3), 209--249, 2021.
-\bibitem{siegel2024} R.L. Siegel, A.N. Giaquinto, A. Jemal, Cancer statistics, 2024, \textit{CA: A Cancer Journal for Clinicians}, 74(1), 12--49, 2024.
-\bibitem{rigel2010} D.S. Rigel, J. Russak, R. Friedman, The evolution of melanoma diagnosis: 25 years beyond the ABCDs, \textit{CA: A Cancer Journal for Clinicians}, 60(5), 301--316, 2010.
-\bibitem{tschandl2018} P. Tschandl, C. Rosendahl, H. Kittler, The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions, \textit{Scientific Data}, 5, 180161, 2018.
-\bibitem{esteva2017} A. Esteva et al., Dermatologist-level classification of skin cancer with deep neural networks, \textit{Nature}, 542(7639), 115--118, 2017.
-\bibitem{haenssle2018} H.A. Haenssle et al., Man against machine: diagnostic performance of a deep learning convolutional neural network for dermoscopic melanoma recognition, \textit{Annals of Oncology}, 29(8), 1836--1842, 2018.
-\bibitem{cassidy2022} B. Cassidy et al., Analysis of the ISIC image datasets: Usage, benchmarks and recommendations, \textit{Medical Image Analysis}, 75, 102305, 2022.
-\bibitem{bissoto2020} A. Bissoto, E. Valle, S. Avila, Debiasing skin lesion datasets and models? Not so fast, in \textit{CVPR Workshops}, 740--741, 2020.
-\bibitem{nachbar1994} F. Nachbar et al., The ABCD rule of dermatoscopy, \textit{Journal of the American Academy of Dermatology}, 30(4), 551--559, 1994.
-\bibitem{argenziano1998} G. Argenziano et al., Epiluminescence microscopy for the diagnosis of doubtful melanocytic skin lesions, \textit{Archives of Dermatology}, 134(12), 1563--1570, 1998.
-\bibitem{lee1997} T.K. Lee et al., DullRazor: A software approach to hair removal from images, \textit{Computers in Biology and Medicine}, 27(6), 533--543, 1997.
-\bibitem{telea2004} A. Telea, An image inpainting technique based on the fast marching method, \textit{Journal of Graphics Tools}, 9(1), 23--34, 2004.
-\bibitem{otsu1979} N. Otsu, A threshold selection method from gray-level histograms, \textit{IEEE Transactions on Systems, Man, and Cybernetics}, 9(1), 62--66, 1979.
-\bibitem{haralick1973} R.M. Haralick, K. Shanmugam, I.H. Dinstein, Textural features for image classification, \textit{IEEE Transactions on Systems, Man, and Cybernetics}, SMC-3(6), 610--621, 1973.
-\bibitem{ojala2002} T. Ojala, M. Pietik{\"a}inen, T. M{\"a}enp{\"a}{\"a}, Multiresolution gray-scale and rotation invariant texture classification with local binary patterns, \textit{IEEE TPAMI}, 24(7), 971--987, 2002.
-\bibitem{hu1962} M.-K. Hu, Visual pattern recognition by moment invariants, \textit{IRE Transactions on Information Theory}, 8(2), 179--187, 1962.
-\bibitem{celebi2007} M.E. Celebi et al., A methodological approach to the classification of dermoscopy images, \textit{Computerized Medical Imaging and Graphics}, 31(6), 362--373, 2007.
-\bibitem{barata2014} C. Barata et al., Two systems for the detection of melanomas in dermoscopy images using texture and color features, \textit{IEEE Systems Journal}, 8(3), 965--979, 2014.
-\bibitem{barata2018} C. Barata, M.E. Celebi, J.S. Marques, A survey of feature extraction in dermoscopy image analysis of skin cancer, \textit{IEEE JBHI}, 23(3), 1096--1109, 2018.
-\bibitem{breiman2001} L. Breiman, Random forests, \textit{Machine Learning}, 45(1), 5--32, 2001.
-\bibitem{pedregosa2011} F. Pedregosa et al., Scikit-learn: Machine learning in Python, \textit{JMLR}, 12, 2825--2830, 2011.
-\bibitem{codella2019} N. Codella et al., Skin lesion analysis toward melanoma detection 2018, \textit{arXiv:1902.03368}, 2019.
-\bibitem{tschandl2020} P. Tschandl et al., Human--computer collaboration for skin cancer recognition, \textit{Nature Medicine}, 26(8), 1229--1234, 2020.
-\bibitem{he2016} K. He, X. Zhang, S. Ren, J. Sun, Deep residual learning for image recognition, in \textit{IEEE CVPR}, 770--778, 2016.
-\bibitem{maron2019} R.C. Maron et al., Systematic outperformance of 112 dermatologists in multiclass skin cancer image classification by CNNs, \textit{European Journal of Cancer}, 119, 57--65, 2019.
-\bibitem{huang2017} G. Huang et al., Densely connected convolutional networks, in \textit{IEEE CVPR}, 4700--4708, 2017.
-\bibitem{tan2019} M. Tan, Q.V. Le, EfficientNet: Rethinking model scaling for CNNs, in \textit{ICML}, 6105--6114, 2019.
-\bibitem{tan2021} M. Tan, Q.V. Le, EfficientNetV2: Smaller models and faster training, in \textit{ICML}, PMLR 139, 10096--10106, 2021.
-\bibitem{liu2022} Z. Liu et al., A ConvNet for the 2020s, in \textit{IEEE/CVF CVPR}, 11976--11986, 2022.
-\bibitem{dosovitskiy2021} A. Dosovitskiy et al., An image is worth 16x16 words: Transformers for image recognition at scale, in \textit{ICLR}, 2021.
-\bibitem{liu2021swin} Z. Liu et al., Swin Transformer: Hierarchical vision transformer using shifted windows, in \textit{IEEE/CVF ICCV}, 10012--10022, 2021.
-\bibitem{xin2022} C. Xin et al., An improved transformer network for skin cancer classification, \textit{Computers in Biology and Medicine}, 149, 105939, 2022.
-\bibitem{aladhadh2022} S. Aladhadh et al., An effective skin cancer classification mechanism via medical vision transformer, \textit{Sensors}, 22(11), 4008, 2022.
-\bibitem{yap2018} J. Yap, W. Yolland, P. Tschandl, Multimodal skin lesion classification using deep learning, \textit{Experimental Dermatology}, 27(11), 1261--1267, 2018.
-\bibitem{pacheco2020} A.G.C. Pacheco, R.A. Krohling, The impact of patient clinical information on automated skin cancer detection, \textit{Computers in Biology and Medicine}, 116, 103545, 2020.
-\bibitem{ningrum2021} D.N.A. Ningrum et al., Deep learning classifier with patient's metadata of dermoscopic images in malignant melanoma detection, \textit{J. Multidiscip. Healthc.}, 14, 877--885, 2021.
-\bibitem{demvsar2006} J. Dem{\v{s}}ar, Statistical comparisons of classifiers over multiple data sets, \textit{JMLR}, 7, 1--30, 2006.
-\bibitem{guo2017} C. Guo, G. Pleiss, Y. Sun, K.Q. Weinberger, On calibration of modern neural networks, in \textit{ICML}, PMLR 70, 1321--1330, 2017.
-\bibitem{deng2009} J. Deng et al., ImageNet: A large-scale hierarchical image database, in \textit{IEEE CVPR}, 248--255, 2009.
-\bibitem{lin2017} T.-Y. Lin et al., Focal loss for dense object detection, in \textit{IEEE ICCV}, 2980--2988, 2017.
-\bibitem{loshchilov2019} I. Loshchilov, F. Hutter, Decoupled weight decay regularization, in \textit{ICLR}, 2019.
-\bibitem{brier1950} G.W. Brier, Verification of forecasts expressed in terms of probability, \textit{Monthly Weather Review}, 78(1), 1--3, 1950.
-\bibitem{selvaraju2017} R.R. Selvaraju et al., Grad-CAM: Visual explanations from deep networks via gradient-based localization, in \textit{IEEE ICCV}, 618--626, 2017.
-\bibitem{vandermaaten2008} L. van der Maaten, G. Hinton, Visualizing data using t-SNE, \textit{JMLR}, 9(86), 2579--2605, 2008.
-\bibitem{combalia2019} M. Combalia et al., BCN20000: Dermoscopic lesions in the wild, \textit{arXiv:1908.02288}, 2019.
+
+\bibitem{sung2021}
+H. Sung, J. Ferlay, R.L. Siegel, M. Laversanne, I. Soerjomataram, A. Jemal, F. Bray, Global Cancer Statistics 2020: GLOBOCAN estimates of incidence and mortality worldwide for 36 cancers in 185 countries, \textit{CA: A Cancer Journal for Clinicians} 71 (3) (2021) 209--249. \url{https://doi.org/10.3322/caac.21660}.
+
+\bibitem{siegel2024}
+R.L. Siegel, A.N. Giaquinto, A. Jemal, Cancer statistics, 2024, \textit{CA: A Cancer Journal for Clinicians} 74 (1) (2024) 12--49. \url{https://doi.org/10.3322/caac.21820}.
+
+\bibitem{rigel2010}
+D.S. Rigel, J. Russak, R. Friedman, The evolution of melanoma diagnosis: 25 years beyond the ABCDs, \textit{CA: A Cancer Journal for Clinicians} 60 (5) (2010) 301--316. \url{https://doi.org/10.3322/caac.20074}.
+
+\bibitem{Kittler2002}
+H. Kittler, H. Pehamberger, K. Wolff, M. Binder, Diagnostic accuracy of dermoscopy, \textit{The Lancet Oncology} 3 (3) (2002) 159--165. \url{https://doi.org/10.1016/S1470-2045(02)00679-4}.
+
+\bibitem{tschandl2018}
+P. Tschandl, C. Rosendahl, H. Kittler, The HAM10000 dataset, a large collection of multi-source dermatoscopic images of common pigmented skin lesions, \textit{Scientific Data} 5 (2018) 180161. \url{https://doi.org/10.1038/sdata.2018.161}.
+
+\bibitem{esteva2017}
+A. Esteva, B. Kuprel, R.A. Novoa, J. Ko, S.M. Swetter, H.M. Blau, S. Thrun, Dermatologist-level classification of skin cancer with deep neural networks, \textit{Nature} 542 (7639) (2017) 115--118. \url{https://doi.org/10.1038/nature21056}.
+
+\bibitem{haenssle2018}
+H.A. Haenssle, C. Fink, R. Schneiderbauer, F. Toberer, T. Buhl, A. Blum, et al., Man against machine: diagnostic performance of a deep learning convolutional neural network for dermoscopic melanoma recognition in comparison to 58 dermatologists, \textit{Annals of Oncology} 29 (8) (2018) 1836--1842. \url{https://doi.org/10.1093/annonc/mdy166}.
+
+\bibitem{lee1997}
+T.K. Lee, V. Ng, R. Gallagher, A. Coldman, D.I. McLean, DullRazor: A software approach to hair removal from images, \textit{Computers in Biology and Medicine} 27 (6) (1997) 533--543. \url{https://doi.org/10.1016/S0010-4825(97)00020-6}.
+
+\bibitem{celebi2019}
+M.E. Celebi, N. Codella, A. Halpern, Dermoscopy image analysis: overview and future directions, \textit{IEEE Journal of Biomedical and Health Informatics} 23 (2) (2019) 474--478. \url{https://doi.org/10.1109/JBHI.2019.2895803}.
+
+\bibitem{codella2019}
+N. Codella, V. Rotemberg, P. Tschandl, M.E. Celebi, S. Dusza, D. Gutman, et al., Skin lesion analysis toward melanoma detection 2018: A challenge hosted by the International Skin Imaging Collaboration (ISIC), \textit{arXiv preprint arXiv:1902.03368} (2019).
+
+\bibitem{cassidy2022}
+B. Cassidy, C. Kendrick, A. Brodzicki, J. Jaworek-Korjakowska, M.H. Yap, Analysis of the ISIC image datasets: Usage, benchmarks and recommendations, \textit{Medical Image Analysis} 75 (2022) 102305. \url{https://doi.org/10.1016/j.media.2021.102305}.
+
+\bibitem{maron2019}
+R.C. Maron, M. Weichenthal, J.S. Utikal, A. Hekler, C. Berking, A. Hauschild, et al., Systematic outperformance of 112 dermatologists in multiclass skin cancer image classification by convolutional neural networks, \textit{European Journal of Cancer} 119 (2019) 57--65. \url{https://doi.org/10.1016/j.ejca.2019.06.013}.
+
+\bibitem{nachbar1994}
+F. Nachbar, W. Stolz, T. Merkle, A.B. Cognetta, T. Vogt, M. Landthaler, et al., The ABCD rule of dermatoscopy: High prospective value in the diagnosis of doubtful melanocytic skin lesions, \textit{Journal of the American Academy of Dermatology} 30 (4) (1994) 551--559. \url{https://doi.org/10.1016/S0190-9622(94)70061-3}.
+
+\bibitem{haralick1973}
+R.M. Haralick, K. Shanmugam, I.H. Dinstein, Textural features for image classification, \textit{IEEE Transactions on Systems, Man, and Cybernetics} SMC-3 (6) (1973) 610--621. \url{https://doi.org/10.1109/TSMC.1973.4309314}.
+
+\bibitem{ojala2002}
+T. Ojala, M. Pietik{\"a}inen, T. M{\"a}enp{\"a}{\"a}, Multiresolution gray-scale and rotation invariant texture classification with local binary patterns, \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence} 24 (7) (2002) 971--987. \url{https://doi.org/10.1109/TPAMI.2002.1017623}.
+
+\bibitem{hu1962}
+M.-K. Hu, Visual pattern recognition by moment invariants, \textit{IRE Transactions on Information Theory} 8 (2) (1962) 179--187. \url{https://doi.org/10.1109/TIT.1962.1057692}.
+
+\bibitem{breiman2001}
+L. Breiman, Random forests, \textit{Machine Learning} 45 (1) (2001) 5--32. \url{https://doi.org/10.1023/A:1010933404324}.
+
+\bibitem{pedregosa2011}
+F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, et al., Scikit-learn: Machine learning in Python, \textit{Journal of Machine Learning Research} 12 (2011) 2825--2830.
+
+\bibitem{he2016}
+K. He, X. Zhang, S. Ren, J. Sun, Deep residual learning for image recognition, in: \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2016, pp. 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}.
+
+\bibitem{liu2022}
+Z. Liu, H. Mao, C.-Y. Wu, C. Feichtenhofer, T. Darrell, S. Xie, A ConvNet for the 2020s, in: \textit{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 2022, pp. 11976--11986. \url{https://doi.org/10.1109/CVPR52688.2022.01167}.
+
+\bibitem{tan2021}
+M. Tan, Q.V. Le, EfficientNetV2: Smaller models and faster training, in: \textit{Proceedings of the 38th International Conference on Machine Learning (ICML)}, PMLR 139, 2021, pp. 10096--10106.
+
+\bibitem{dosovitskiy2021}
+A. Dosovitskiy, L. Beyer, A. Kolesnikov, D. Weissenborn, X. Zhai, T. Unterthiner, et al., An image is worth 16x16 words: Transformers for image recognition at scale, in: \textit{International Conference on Learning Representations (ICLR)}, 2021.
+
+\bibitem{liu2021swin}
+Z. Liu, Y. Lin, Y. Cao, H. Hu, Y. Wei, Z. Zhang, et al., Swin Transformer: Hierarchical vision transformer using shifted windows, in: \textit{Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)}, 2021, pp. 10012--10022.
+
+\bibitem{deng2009}
+J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, L. Fei-Fei, ImageNet: A large-scale hierarchical image database, in: \textit{IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2009, pp. 248--255. \url{https://doi.org/10.1109/CVPR.2009.5206848}.
+
+\bibitem{argenziano1998}
+G. Argenziano, G. Fabbrocini, P. Carli, V. De Giorgi, E. Sammarco, M. Delfino, Epiluminescence microscopy for the diagnosis of doubtful melanocytic skin lesions: Comparison of the ABCD rule of dermatoscopy and a new 7-point checklist based on pattern analysis, \textit{Archives of Dermatology} 134 (12) (1998) 1563--1570.
+
+\bibitem{otsu1979}
+N. Otsu, A threshold selection method from gray-level histograms, \textit{IEEE Transactions on Systems, Man, and Cybernetics} 9 (1) (1979) 62--66. \url{https://doi.org/10.1109/TSMC.1979.4310076}.
+
+\bibitem{celebi2007}
+M.E. Celebi, H.A. Kingravi, B. Uddin, H. Iyatomi, Y.A. Aslandogan, W.V. Stoecker, R.H. Moss, A methodological approach to the classification of dermoscopy images, \textit{Computerized Medical Imaging and Graphics} 31 (6) (2007) 362--373. \url{https://doi.org/10.1016/j.compmedimag.2007.01.003}.
+
+\bibitem{barata2014}
+C. Barata, M. Ruela, M. Francisco, T. Mendon{\c{c}}a, J.S. Marques, Two systems for the detection of melanomas in dermoscopy images using texture and color features, \textit{IEEE Systems Journal} 8 (3) (2014) 965--979. \url{https://doi.org/10.1109/JSYST.2013.2271540}.
+
+\bibitem{barata2018}
+C. Barata, M.E. Celebi, J.S. Marques, A survey of feature extraction in dermoscopy image analysis of skin cancer, \textit{IEEE Journal of Biomedical and Health Informatics} 23 (3) (2018) 1096--1109. \url{https://doi.org/10.1109/JBHI.2018.2845939}.
+
+\bibitem{tschandl2020}
+P. Tschandl, N. Rinner, Z. Apalla, G. Argenziano, N. Codella, A. Halpern, et al., Human--computer collaboration for skin cancer recognition, \textit{Nature Medicine} 26 (8) (2020) 1229--1234. \url{https://doi.org/10.1038/s41591-020-0942-0}.
+
+\bibitem{huang2017}
+G. Huang, Z. Liu, L. Van Der Maaten, K.Q. Weinberger, Densely connected convolutional networks, in: \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2017, pp. 4700--4708.
+
+\bibitem{sandler2018}
+M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, L.-C. Chen, MobileNetV2: Inverted residuals and linear bottlenecks, in: \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2018, pp. 4510--4520.
+
+\bibitem{tan2019}
+M. Tan, Q. Le, EfficientNet: Rethinking model scaling for convolutional neural networks, in: \textit{International Conference on Machine Learning (ICML)}, PMLR 97, 2019, pp. 6105--6114.
+
+\bibitem{aladhadh2022}
+S. Aladhadh, M. Alsanea, M. Aloraini, T. Khan, S. Habib, M. Islam, An effective skin cancer classification mechanism via medical vision transformer, \textit{Sensors} 22 (11) (2022) 4008. \url{https://doi.org/10.3390/s22114008}.
+
+\bibitem{xin2022}
+C. Xin, Z. Liu, K. Zhao, L. Miao, Y. Ma, X. Zhu, et al., An improved transformer network for skin cancer classification, \textit{Computers in Biology and Medicine} 149 (2022) 105939. \url{https://doi.org/10.1016/j.compbiomed.2022.105939}.
+
+\bibitem{yap2018}
+J. Yap, W. Yolland, P. Tschandl, Multimodal skin lesion classification using deep learning, \textit{Experimental Dermatology} 27 (11) (2018) 1261--1267. \url{https://doi.org/10.1111/exd.13777}.
+
+\bibitem{pacheco2020}
+A.G.C. Pacheco, R.A. Krohling, The impact of patient clinical information on automated skin cancer detection, \textit{Computers in Biology and Medicine} 116 (2020) 103545. \url{https://doi.org/10.1016/j.compbiomed.2019.103545}.
+
+\bibitem{ningrum2021}
+D.N.A. Ningrum, S.-P. Yuan, W.-M. Kung, C.-C. Wu, I.-S. Tzeng, C.-Y. Huang, et al., Deep learning classifier with patient's metadata of dermoscopic images in malignant melanoma detection, \textit{Journal of Multidisciplinary Healthcare} 14 (2021) 877--885.
+
+\bibitem{bissoto2020}
+A. Bissoto, E. Valle, S. Avila, Debiasing skin lesion datasets and models? Not so fast, in: \textit{IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)}, 2020, pp. 740--741.
+
+\bibitem{guo2017}
+C. Guo, G. Pleiss, Y. Sun, K.Q. Weinberger, On calibration of modern neural networks, in: \textit{Proceedings of the 34th International Conference on Machine Learning (ICML)}, PMLR 70, 2017, pp. 1321--1330.
+
+\bibitem{demvsar2006}
+J. Dem{\v{s}}ar, Statistical comparisons of classifiers over multiple data sets, \textit{Journal of Machine Learning Research} 7 (2006) 1--30.
+
+\bibitem{telea2004}
+A. Telea, An image inpainting technique based on the fast marching method, \textit{Journal of Graphics Tools} 9 (1) (2004) 23--34. \url{https://doi.org/10.1080/10867651.2004.10487596}.
+
+\bibitem{lin2017}
+T.-Y. Lin, P. Goyal, R. Girshick, K. He, P. Doll{\'a}r, Focal loss for dense object detection, in: \textit{Proceedings of the IEEE International Conference on Computer Vision (ICCV)}, 2017, pp. 2980--2988. \url{https://doi.org/10.1109/ICCV.2017.324}.
+
+\bibitem{loshchilov2019}
+I. Loshchilov, F. Hutter, Decoupled weight decay regularization, in: \textit{International Conference on Learning Representations (ICLR)}, 2019.
+
+\bibitem{brier1950}
+G.W. Brier, Verification of forecasts expressed in terms of probability, \textit{Monthly Weather Review} 78 (1) (1950) 1--3.
+
+\bibitem{selvaraju2017}
+R.R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, D. Batra, Grad-CAM: Visual explanations from deep networks via gradient-based localization, in: \textit{Proceedings of the IEEE International Conference on Computer Vision (ICCV)}, 2017, pp. 618--626.
+
+\bibitem{combalia2019}
+M. Combalia, N.C. Codella, V. Rotemberg, B. Helba, V. Vilaplana, O. Reiter, et al., BCN20000: Dermoscopic lesions in the wild, \textit{arXiv preprint arXiv:1908.02288} (2019).
+
+\bibitem{daneshjou2022}
+R. Daneshjou, K. Vodrahalli, R.A. Novoa, M. Jenkins, W. Liang, V. Rotemberg, et al., Disparities in dermatology AI performance on a diverse, curated clinical image set, \textit{Science Advances} 8 (32) (2022) eabq6147. \url{https://doi.org/10.1126/sciadv.abq6147}.
+
+\bibitem{vandermaaten2008}
+L. van der Maaten, G. Hinton, Visualizing data using t-SNE, \textit{Journal of Machine Learning Research} 9 (86) (2008) 2579--2605.
+
 \end{thebibliography}
 
 \end{document}
