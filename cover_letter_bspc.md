@@ -21,12 +21,13 @@ In this study, we address these challenges through a leak-free, end-to-end biome
 This work directly addresses the core scope of *BSPC* by integrating classical biomedical image processing (morphological filtering, Telea inpainting, co-occurrence texture analysis, invariant moments) with compact multimodal deep learning and rigorous clinical decision theory for non-invasive dermatological diagnosis.
 
 ### Declarations
-This manuscript is original, has not been published previously, and is not under consideration for publication elsewhere. The author declares no competing financial or personal interests. All data and reproducible source code (`eda_pca_skincancer.ipynb`) are publicly accessible.
+This manuscript is original, has not been published previously, and is not under consideration for publication elsewhere. The authors declare no competing financial or personal interests. All data and reproducible source code (`eda_pca_skincancer.ipynb`) are publicly accessible.
 
 Thank you for your time and consideration of our manuscript. We look forward to hearing from you.
 
 Sincerely,
 
 **Alexandre Ramos da Silva**  
-Postgraduate Researcher in Data Science and Artificial Intelligence Applied to Healthcare  
+**Prof. Dr. Everton Gomede (PhD)**  
+Postgraduate Program in Data Science and Artificial Intelligence Applied to Healthcare  
 GitHub Repository: https://github.com/aramos197442/skin_cancer
