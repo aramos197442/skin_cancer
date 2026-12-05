@@ -302,7 +302,7 @@ Table~\ref{tab:metricas_v4} reports the multi-seed performance ($\text{Mean} \pm
 \label{tab:metricas_v4}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccccc}
+\begin{tabular}{llccccccccccc}
 \toprule
 \textbf{Architecture} & \textbf{Inference Regime} & \textbf{Acc. Multi} & \textbf{Acc. Mean OvR} & \textbf{Macro Recall (BA)} & \textbf{Bal. Acc. OvR} & \textbf{Macro Precision} & \textbf{Macro Spec. (TNR)} & \textbf{Macro F1} & \textbf{Macro MCC} & \textbf{Macro ROC-AUC} & \textbf{Macro PR-AUC} & \textbf{MEL Recall} \\
 \midrule
@@ -418,7 +418,7 @@ Vascular Lesions & VASC & $N=22$ (1.07\%) & \textbf{0.994} & \textbf{0.798} \\
 \label{tab:metricas_por_classe}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccccccc}
+\begin{tabular}{llccccccccccccc}
 \toprule
 \textbf{Diagnostic Class} & \textbf{Code} & \textbf{Support} & \textbf{TP} & \textbf{FN} & \textbf{FP} & \textbf{TN} & \textbf{Precision} & \textbf{Recall (TPR)} & \textbf{F1-Score} & \textbf{Spec. (TNR)} & \textbf{NPV} & \textbf{Acc. OvR} & \textbf{Bal. Acc. OvR} & \textbf{MCC OvR} \\
 \midrule
@@ -599,7 +599,7 @@ Table~\ref{tab:external_validation} presents the zero-shot out-of-distribution p
 \label{tab:external_validation}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccccccc}
+\begin{tabular}{llcccccccccc}
 \toprule
 \textbf{External Cohort} & \textbf{Model \& Inference Regime} & \textbf{Acc. Multi} & \textbf{Acc. Mean OvR} & \textbf{Macro Recall (BA)} & \textbf{Macro Precision} & \textbf{Macro Spec. (TNR)} & \textbf{Macro F1} & \textbf{Macro MCC} & \textbf{Macro ROC-AUC} & \textbf{Macro PR-AUC} & \textbf{MEL Recall} \\
 \midrule
@@ -735,7 +735,7 @@ Because neither HAM10000 nor ISIC 2019 includes clinician-annotated Fitzpatrick 
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lllcccccccc}
 \toprule
-\textbf{Stratification Axis} & \textbf{Subgroup (Acquisition / Skin Proxy)} & \textbf{Model & Regime} & \textbf{$N$ ($N_{\text{MEL}}$)} & \textbf{Acc. Multi} & \textbf{Acc. OvR} & \textbf{Macro Recall} & \textbf{Macro Spec.} & \textbf{Macro F1} & \textbf{ROC-AUC} & \textbf{MEL Recall} \\
+\textbf{Stratification Axis} & \textbf{Subgroup (Acquisition / Skin Proxy)} & \textbf{Model \& Regime} & \textbf{$N$ ($N_{\text{MEL}}$)} & \textbf{Acc. Multi} & \textbf{Acc. OvR} & \textbf{Macro Recall} & \textbf{Macro Spec.} & \textbf{Macro F1} & \textbf{ROC-AUC} & \textbf{MEL Recall} \\
 \midrule
 \multirow{12}{*}{\shortstack[l]{\textbf{Acquisition}\\\textbf{Device / Center}\\(\texttt{center} metadata)}}
  & \multirow{2}{*}{\texttt{HAM\_vidir\_molemax} (Vienna MoleMax HD)} & Visual-Only / Hybrid (\texttt{argmax}) & 791 (4) & \textbf{0.919} / 0.909 & \textbf{0.977} / 0.974 & 0.679 / \textbf{0.726} & \textbf{0.966} / 0.959 & 0.569 / \textbf{0.587} & 0.944 / \textbf{0.958} & 0.000 / 0.250 \\
@@ -793,7 +793,7 @@ Table~\ref{tab:dca_melanoma} compares the discrete operating points (\texttt{arg
 \label{tab:dca_melanoma}
 \vspace{0.4em}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccccccc}
+\begin{tabular}{lccccccccc}
 \toprule
 \textbf{Threshold $p_t$} & \textbf{Harm:Benefit} & \multicolumn{4}{c}{\textbf{Internal HAM10000 ($N=1,475$, $\pi=11.5\%$ / Flagship $N=2,053$, $\pi=11.6\%$)}} & \multicolumn{4}{c}{\textbf{External \texttt{BCN20000 + MSK} ($N_{\text{ext}}=2,546$, $\pi=24.6\%$)}} \\
 \cmidrule(lr){3-6} \cmidrule(lr){7-10}
