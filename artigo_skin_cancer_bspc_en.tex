@@ -346,6 +346,7 @@ The 1,000-iteration \textbf{Grouped Bootstrap} (resampling by \texttt{lesion\_id
     \item \textbf{Macro Precision (PPV):} $46.9\%$ (95\% CI: $41.5\%$--$52.2\%$)
     \item \textbf{Macro F1-Score:} $0.453$ (95\% CI: $0.404$--$0.497$)
     \item \textbf{Macro OvR MCC:} $0.415$ (95\% CI: $0.365$--$0.459$)
+    \item \textbf{Macro Sensitivity--Specificity Balance (Deduplicated HAM10000 Lesion-Grouped Bootstrap, $N=1,475$):} Under standard \texttt{argmax}, Macro $\operatorname{BalAcc}_{\text{OvR}} = 0.802$ (95\% CI: $0.764$--$0.834$), Macro Youden's $J = 0.604$ ($0.528$--$0.668$), and Macro $\text{G-Mean} = 0.783$ ($0.724$--$0.823$); under threshold-optimized triage ($\boldsymbol{\theta}^*$), Macro $\operatorname{BalAcc}_{\text{OvR}} = 0.749$ ($0.711$--$0.783$), Macro Youden's $J = 0.497$ ($0.422$--$0.565$), and Macro $\text{G-Mean} = 0.712$ ($0.648$--$0.756$).
 \end{itemize}
 
 Table~\ref{tab:paired_stats} reports the exact paired statistical comparisons (McNemar's $\chi^2$ test and 1,000-iteration Paired Cluster Bootstrap by \texttt{lesion\_id}, Cell 16) comparing the threshold-optimized melanoma-screening model (\texttt{EfficientNetV2B0\_Hybrid\_Opt}) against the uncalibrated baselines on the $N = 2,053$ test predictions.
@@ -486,8 +487,47 @@ EfficientNetV2B0 (Visual-Only) & $6,084,183$ ($6.08\text{M}$) & $3,797,799$ ($3.
 %% ============================================================================
 \section{Clinical Error Analysis, Interpretability, Robustness, and External Validation}
 
-\subsection{Analysis of Minority and Rare Classes}
-As shown in Table~\ref{tab:auc_detalhado}, the hybrid \textbf{EfficientNetV2B0} achieved strong rank discrimination across both high-prevalence and rare categories: $\operatorname{ROC-AUC}_{\text{VASC}} = 0.994$ ($\operatorname{PR-AUC} = 0.798$), $\operatorname{ROC-AUC}_{\text{AKIEC}} = 0.963$ ($\operatorname{PR-AUC} = 0.541$), $\operatorname{ROC-AUC}_{\text{BCC}} = 0.959$ ($\operatorname{PR-AUC} = 0.508$), and $\operatorname{ROC-AUC}_{\text{DF}} = 0.918$ ($\operatorname{PR-AUC} = 0.094$). For \textbf{Dermatofibroma (\texttt{DF})}, which has only $N_{\text{test}} = 13$ samples (0.63\% prevalence), the contrast between $\operatorname{ROC-AUC} = 0.918$ and $\operatorname{PR-AUC} = 0.094$ ($TP=2, FN=11, FP=51$ under $\theta_{\text{DF}}=0.85$) illustrates why PR-AUC is essential under extreme class scarcity: even a small false-positive rate ($2.5\%$ of non-DF samples) outnumbers the 13 true DF lesions by nearly $4:1$. Conversely, for \textbf{Basal Cell Carcinoma (\texttt{BCC}, $N=100$)} and \textbf{Vascular Lesions (\texttt{VASC}, $N=22$)}, the model achieved high clinical sensitivities of $\mathbf{73.0\%}$ ($TP=73, FN=27, \text{NPV}=98.6\%$) and $\mathbf{77.3\%}$ ($TP=17, FN=5, \text{NPV}=99.8\%$), respectively.
+\subsection{Analysis of Minority and Rare Classes and Sensitivity--Specificity Balance Uncertainty}
+As shown in Table~\ref{tab:auc_detalhado}, the hybrid \textbf{EfficientNetV2B0} achieved strong rank discrimination across both high-prevalence and rare categories: $\operatorname{ROC-AUC}_{\text{VASC}} = 0.994$ ($\operatorname{PR-AUC} = 0.798$), $\operatorname{ROC-AUC}_{\text{AKIEC}} = 0.963$ ($\operatorname{PR-AUC} = 0.541$), $\operatorname{ROC-AUC}_{\text{BCC}} = 0.959$ ($\operatorname{PR-AUC} = 0.508$), and $\operatorname{ROC-AUC}_{\text{DF}} = 0.918$ ($\operatorname{PR-AUC} = 0.094$). However, point estimates alone mask substantial sampling uncertainty in ultra-rare categories and conceal the exact operating balance between Sensitivity ($\operatorname{TPR}_k$) and Specificity ($\operatorname{TNR}_k$). Table~\ref{tab:rare_class_uncertainty} reports the 2,000-iteration bootstrap 95\% confidence intervals (Cell 24 of \texttt{eda\_pca\_skincancer.ipynb}) for per-class Sensitivity, Specificity, F1-Score, One-vs-Rest Balanced Accuracy ($\operatorname{BalAcc}_k = \frac{\operatorname{TPR}_k + \operatorname{TNR}_k}{2}$), Youden's $J$ statistic ($J_k = \operatorname{TPR}_k + \operatorname{TNR}_k - 1$), and Geometric Mean ($\operatorname{G\text{-}Mean}_k = \sqrt{\operatorname{TPR}_k \cdot \operatorname{TNR}_k}$) on both the internal HAM10000 test set ($N = 2,053$) and the combined external cohort (\texttt{BCN20000 + MSK}, $N_{\text{ext}} = 2,546$).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Per-class sampling uncertainty (2,000-iteration bootstrap 95\% confidence intervals, Cell 24) for rare and prevalent categories and sensitivity--specificity balance metrics ($\operatorname{BalAcc}_{\text{OvR}}$, Youden's $J$, and $\text{G-Mean}$) under the Threshold-Optimized Hybrid EfficientNetV2B0 ($\boldsymbol{\theta}^*$) on the internal test set ($N=2,053$) and combined external cohort ($N_{\text{ext}}=2,546$).}
+\label{tab:rare_class_uncertainty}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Cohort} & \textbf{Class (Support)} & \textbf{Sensitivity / Recall [95\% CI]} & \textbf{Specificity (TNR) [95\% CI]} & \textbf{F1-Score [95\% CI]} & \textbf{Bal. Acc. OvR [95\% CI]} & \textbf{Youden's $J$ [95\% CI]} & \textbf{G-Mean [95\% CI]} \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{\textbf{Internal HAM10000}\\($N = 2,053$)}}
+ & \texttt{AKIEC} ($N=78$, rare) & 0.449 [0.337, 0.558] & 0.984 [0.979, 0.989] & 0.486 [0.382, 0.585] & 0.717 [0.661, 0.771] & 0.433 [0.322, 0.542] & 0.665 [0.576, 0.740] \\
+ & \texttt{BCC} ($N=100$, rare) & 0.730 [0.643, 0.820] & 0.951 [0.942, 0.960] & 0.545 [0.474, 0.614] & 0.841 [0.796, 0.885] & 0.681 [0.592, 0.770] & 0.833 [0.781, 0.883] \\
+ & \texttt{DF} ($N=13$, ultra-rare) & 0.154 [0.000, 0.389] & 0.975 [0.968, 0.981] & 0.061 [0.000, 0.152] & 0.564 [0.486, 0.682] & 0.129 [-0.028, 0.364] & 0.387 [0.000, 0.615] \\
+ & \texttt{VASC} ($N=22$, ultra-rare) & 0.773 [0.579, 0.938] & 0.993 [0.989, 0.996] & 0.630 [0.462, 0.769] & \textbf{0.883 [0.786, 0.966]} & \textbf{0.765 [0.573, 0.931]} & \textbf{0.876 [0.758, 0.965]} \\
+ & \texttt{BKL} ($N=227$) & 0.251 [0.194, 0.310] & 0.972 [0.964, 0.979] & 0.340 [0.273, 0.406] & 0.612 [0.583, 0.642] & 0.223 [0.166, 0.283] & 0.494 [0.434, 0.549] \\
+ & \textbf{\texttt{MEL} ($N=238$)} & \textbf{0.861 [0.816, 0.904]} & 0.680 [0.658, 0.703] & 0.400 [0.361, 0.436] & 0.771 [0.744, 0.794] & 0.541 [0.489, 0.588] & 0.765 [0.741, 0.787] \\
+ & \texttt{NV} ($N=1,375$) & 0.599 [0.573, 0.624] & 0.975 [0.963, 0.986] & \textbf{0.743 [0.723, 0.762]} & 0.787 [0.772, 0.801] & 0.573 [0.545, 0.602] & 0.764 [0.747, 0.781] \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{\textbf{External}\\\textbf{BCN20000 + MSK}\\($N_{\text{ext}} = 2,546$)}}
+ & \texttt{AKIEC} ($N=131$) & 0.046 [0.014, 0.085] & 0.995 [0.992, 0.998] & 0.081 [0.026, 0.144] & 0.520 [0.504, 0.540] & 0.041 [0.008, 0.080] & 0.213 [0.119, 0.290] \\
+ & \texttt{BCC} ($N=564$) & 0.264 [0.229, 0.298] & 0.919 [0.907, 0.931] & 0.341 [0.301, 0.379] & \textbf{0.592 [0.573, 0.609]} & \textbf{0.183 [0.146, 0.218]} & 0.493 [0.458, 0.524] \\
+ & \texttt{DF} ($N=27$, rare) & 0.111 [0.000, 0.240] & 0.998 [0.996, 1.000] & 0.171 [0.000, 0.341] & 0.555 [0.499, 0.618] & 0.109 [-0.002, 0.237] & 0.333 [0.000, 0.489] \\
+ & \texttt{VASC} ($N=24$, rare) & 0.125 [0.000, 0.273] & 0.992 [0.989, 0.996] & 0.130 [0.000, 0.267] & 0.559 [0.496, 0.631] & 0.117 [-0.008, 0.262] & 0.352 [0.000, 0.519] \\
+ & \texttt{BKL} ($N=264$) & 0.235 [0.184, 0.287] & 0.908 [0.897, 0.920] & 0.232 [0.183, 0.277] & 0.572 [0.546, 0.597] & 0.143 [0.091, 0.195] & 0.462 [0.409, 0.510] \\
+ & \textbf{\texttt{MEL} ($N=627$)} & \textbf{0.820 [0.790, 0.850]} & 0.351 [0.329, 0.373] & \textbf{0.431 [0.405, 0.455]} & 0.586 [0.566, 0.604] & 0.171 [0.133, 0.207] & \textbf{0.537 [0.517, 0.555]} \\
+ & \texttt{NV} ($N=909$) & 0.113 [0.093, 0.136] & 0.966 [0.957, 0.974] & 0.193 [0.161, 0.227] & 0.540 [0.529, 0.552] & 0.079 [0.057, 0.103] & 0.331 [0.300, 0.362] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:rare_class_uncertainty} exposes two critical uncertainty patterns:
+\begin{enumerate}
+    \item \textbf{Wide Confidence Intervals in Ultra-Rare Categories (\texttt{DF} and \texttt{VASC}):} Because \textbf{Dermatofibroma (\texttt{DF})} has only $N_{\text{test}} = 13$ internal samples (0.63\% prevalence), its Recall 95\% CI spans $38.9$ percentage points ($0.154$, 95\% CI: $[0.000, 0.389]$), its F1-Score spans $[0.000, 0.152]$, and its Youden's $J$ ($0.129$, 95\% CI: $[-0.028, 0.364]$) crosses zero---indicating that hard-threshold \texttt{DF} discrimination is statistically indistinguishable from chance under extreme scarcity despite $\operatorname{ROC-AUC} = 0.918$ ($\operatorname{PR-AUC} = 0.094$, $TP=2, FN=11, FP=51$). Similarly, \textbf{Vascular Lesions (\texttt{VASC}, $N=22$)} achieve high internal sensitivity ($0.773$) and balanced accuracy ($\operatorname{BalAcc} = 0.883$, Youden's $J = 0.765$), yet with a $35.9$-p.p. Recall CI width ($[0.579, 0.938]$); under external domain shift ($N=24$), both \texttt{DF} ($J = 0.109$, $[-0.002, 0.237]$) and \texttt{VASC} ($J = 0.117$, $[-0.008, 0.262]$) cross zero. Conversely, \textbf{\texttt{BCC}} ($N=100$ internal, $N=564$ external) and \textbf{\texttt{AKIEC}} ($N=78$ internal, $N=131$ external) maintain strictly positive Youden's $J$ CIs in both cohorts ($J_{\text{BCC}} = 0.681$ $[0.592, 0.770]$ internally; $0.183$ $[0.146, 0.218]$ externally).
+    \item \textbf{Quantified Sensitivity--Specificity Balance:} Internally, \texttt{VASC} ($\text{G-Mean} = 0.876$ $[0.758, 0.965]$) and \texttt{BCC} ($\text{G-Mean} = 0.833$ $[0.781, 0.883]$) achieve the strongest joint sensitivity--specificity equilibrium, while \texttt{MEL} maintains balanced triage ($\operatorname{TPR} = 0.861$ $[0.816, 0.904]$, $\operatorname{TNR} = 0.680$ $[0.658, 0.703]$, $\operatorname{BalAcc} = 0.771$ $[0.744, 0.794]$, Youden's $J = 0.541$ $[0.489, 0.588]$, $\text{G-Mean} = 0.765$ $[0.741, 0.787]$). Across the deduplicated lesion-grouped bootstrap ($N=1,475$), shifting from \texttt{argmax} to $\boldsymbol{\theta}^*$ trades $-0.107$ in Macro Youden's $J$ ($0.604$ $[0.528, 0.668] \to 0.497$ $[0.422, 0.565]$) and $-0.071$ in Macro $\text{G-Mean}$ ($0.783$ $[0.724, 0.823] \to 0.712$ $[0.648, 0.756]$) specifically to guarantee $\ge 80\%$ melanoma recall, whereas externally on \texttt{BCN20000+MSK} melanoma specificity narrows to $0.351$ $[0.329, 0.373]$ ($\text{G-Mean} = 0.537$ $[0.517, 0.555]$, $J = 0.171$ $[0.133, 0.207]$).
+\end{enumerate}
 
 \subsection{Clinical Audit of Melanoma False Negatives ($86.1\%$ Recall) vs. General Triage}
 In the threshold-optimized clinical screening regime (Table~\ref{tab:metricas_por_classe}, Cell 20), out of $N_{\text{MEL}} = 238$ test melanomas, the flagship model correctly detected $\mathbf{TP_{\text{MEL}} = 205}$ (\textbf{Recall / Sensitivity $= 86.1\%$}, Negative Predictive Value $\mathbf{\text{NPV} = 97.4\%}$) and missed only $\mathbf{FN_{\text{MEL}} = 33}$ (\textbf{False Negative Rate $= 13.9\%$}). The exact confusion audit of those 33 missed melanomas and 581 false alarms in Cell 20 revealed:

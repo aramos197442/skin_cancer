@@ -350,6 +350,7 @@ O \textbf{Grouped Bootstrap} de 1.000 iterações (reamostrando por \texttt{lesi
     \item \textbf{Precisão Macro (PPV):} $46{,}9\%$ (IC 95\%: $41{,}5\%$--$52{,}2\%$)
     \item \textbf{F1-Score Macro:} $0{,}453$ (IC 95\%: $0{,}404$--$0{,}497$)
     \item \textbf{MCC Macro OvR:} $0{,}415$ (IC 95\%: $0{,}365$--$0{,}459$)
+    \item \textbf{Equilíbrio Macro Sensibilidade--Especificidade (\textit{Grouped Bootstrap} no HAM10000 Deduplicado, $N=1.475$):} Sob \texttt{argmax} padrão, $\operatorname{BalAcc}_{\text{OvR}}$ Macro $= 0{,}802$ (IC 95\%: $0{,}764$--$0{,}834$), Índice $J$ de Youden Macro $= 0{,}604$ ($0{,}528$--$0{,}668$) e $\text{G-Mean}$ Macro $= 0{,}783$ ($0{,}724$--$0{,}823$); sob triagem otimizada ($\boldsymbol{\theta}^*$), $\operatorname{BalAcc}_{\text{OvR}}$ Macro $= 0{,}749$ ($0{,}711$--$0{,}783$), $J$ de Youden Macro $= 0{,}497$ ($0{,}422$--$0{,}565$) e $\text{G-Mean}$ Macro $= 0{,}712$ ($0{,}648$--$0{,}756$).
 \end{itemize}
 
 A Tabela~\ref{tab:paired_stats} reporta as comparações estatísticas pareadas exatas (teste $\chi^2$ de McNemar e \textit{Paired Cluster Bootstrap} de 1.000 iterações por \texttt{lesion\_id}, Célula 16) confrontando a configuração de triagem de melanoma (\texttt{EfficientNetV2B0\_Hybrid\_Opt}) com os modelos não calibrados nas $N = 2.053$ predições de teste.
@@ -490,8 +491,47 @@ A \textbf{EfficientNetV2B0 Híbrida} requer **$3{,}9\times$ menos parâmetros to
 %% ============================================================================
 \section{Análise Clínica de Erros, Interpretabilidade, Robustez e Validação Externa}
 
-\subsection{Análise das Classes Minoritárias e Raras}
-Conforme demonstrado na Tabela~\ref{tab:auc_detalhado}, a \textbf{EfficientNetV2B0 Híbrida} alcançou elevada discriminação por ranqueamento tanto em categorias prevalentes quanto raras: $\operatorname{ROC-AUC}_{\text{VASC}} = 0{,}994$ ($\operatorname{PR-AUC} = 0{,}798$), $\operatorname{ROC-AUC}_{\text{AKIEC}} = 0{,}963$ ($\operatorname{PR-AUC} = 0{,}541$), $\operatorname{ROC-AUC}_{\text{BCC}} = 0{,}959$ ($\operatorname{PR-AUC} = 0{,}508$) e $\operatorname{ROC-AUC}_{\text{DF}} = 0{,}918$ ($\operatorname{PR-AUC} = 0{,}094$). Para \textbf{Dermatofibroma (\texttt{DF})}, que conta com apenas $N_{\text{teste}} = 13$ amostras (prevalência de 0,63\%), o contraste entre $\operatorname{ROC-AUC} = 0{,}918$ e $\operatorname{PR-AUC} = 0{,}094$ ($TP=2, FN=11, FP=51$ sob $\theta_{\text{DF}}=0{,}85$) ilustra por que o PR-AUC é indispensável sob escassez extrema: mesmo uma taxa de falsos positivos de $2{,}5\%$ nas amostras não-DF supera as 13 lesões verdadeiras em quase $4:1$. Por outro lado, para \textbf{Carcinoma Basocelular (\texttt{BCC}, $N=100$)} e \textbf{Lesões Vasculares (\texttt{VASC}, $N=22$)}, o modelo atingiu elevadas sensibilidades clínicas de $\mathbf{73{,}0\%}$ ($TP=73, FN=27, \text{NPV}=98{,}6\%$) e $\mathbf{77{,}3\%}$ ($TP=17, FN=5, \text{NPV}=99{,}8\%$), respectivamente.
+\subsection{Análise das Classes Minoritárias e Raras e Incerteza do Equilíbrio Sensibilidade--Especificidade}
+Conforme demonstrado na Tabela~\ref{tab:auc_detalhado}, a \textbf{EfficientNetV2B0 Híbrida} alcançou elevada discriminação por ranqueamento tanto em categorias prevalentes quanto raras: $\operatorname{ROC-AUC}_{\text{VASC}} = 0{,}994$ ($\operatorname{PR-AUC} = 0{,}798$), $\operatorname{ROC-AUC}_{\text{AKIEC}} = 0{,}963$ ($\operatorname{PR-AUC} = 0{,}541$), $\operatorname{ROC-AUC}_{\text{BCC}} = 0{,}959$ ($\operatorname{PR-AUC} = 0{,}508$) e $\operatorname{ROC-AUC}_{\text{DF}} = 0{,}918$ ($\operatorname{PR-AUC} = 0{,}094$). Entretanto, estimativas pontuais isoladas ocultam expressiva incerteza amostral nas categorias ultrarraras e não explicitam o equilíbrio operacional entre Sensibilidade ($\operatorname{TPR}_k$) e Especificidade ($\operatorname{TNR}_k$). A Tabela~\ref{tab:rare_class_uncertainty} reporta os intervalos de confiança de 95\% via \textit{bootstrap} de 2.000 iterações (Célula 24 de \texttt{eda\_pca\_skincancer.ipynb}) para Sensibilidade, Especificidade, F1-Score, Acurácia Balanceada OvR ($\operatorname{BalAcc}_k = \frac{\operatorname{TPR}_k + \operatorname{TNR}_k}{2}$), Índice $J$ de Youden ($J_k = \operatorname{TPR}_k + \operatorname{TNR}_k - 1$) e Média Geométrica ($\operatorname{G\text{-}Mean}_k = \sqrt{\operatorname{TPR}_k \cdot \operatorname{TNR}_k}$) por classe no teste interno ($N = 2.053$) e na coorte externa combinada (\texttt{BCN20000 + MSK}, $N_{\text{ext}} = 2.546$).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Incerteza amostral por classe (IC 95\% via \textit{bootstrap} de 2.000 iterações, Célula 24) para categorias raras e prevalentes e métricas de equilíbrio sensibilidade--especificidade ($\operatorname{BalAcc}_{\text{OvR}}$, $J$ de Youden e $\text{G-Mean}$) sob a EfficientNetV2B0 Híbrida Otimizada ($\boldsymbol{\theta}^*$) no teste interno ($N=2.053$) e na coorte externa combinada ($N_{\text{ext}}=2.546$).}
+\label{tab:rare_class_uncertainty}
+\vspace{0.4em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Coorte} & \textbf{Classe (Suporte)} & \textbf{Sensibilidade / Recall [IC 95\%]} & \textbf{Especificidade (TNR) [IC 95\%]} & \textbf{F1-Score [IC 95\%]} & \textbf{Acc. Bal. OvR [IC 95\%]} & \textbf{$J$ de Youden [IC 95\%]} & \textbf{G-Mean [IC 95\%]} \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{\textbf{HAM10000 Interno}\\($N = 2.053$)}}
+ & \texttt{AKIEC} ($N=78$, rara) & 0,449 [0,337; 0,558] & 0,984 [0,979; 0,989] & 0,486 [0,382; 0,585] & 0,717 [0,661; 0,771] & 0,433 [0,322; 0,542] & 0,665 [0,576; 0,740] \\
+ & \texttt{BCC} ($N=100$, rara) & 0,730 [0,643; 0,820] & 0,951 [0,942; 0,960] & 0,545 [0,474; 0,614] & 0,841 [0,796; 0,885] & 0,681 [0,592; 0,770] & 0,833 [0,781; 0,883] \\
+ & \texttt{DF} ($N=13$, ultrarrara) & 0,154 [0,000; 0,389] & 0,975 [0,968; 0,981] & 0,061 [0,000; 0,152] & 0,564 [0,486; 0,682] & 0,129 [-0,028; 0,364] & 0,387 [0,000; 0,615] \\
+ & \texttt{VASC} ($N=22$, ultrarrara) & 0,773 [0,579; 0,938] & 0,993 [0,989; 0,996] & 0,630 [0,462; 0,769] & \textbf{0,883 [0,786; 0,966]} & \textbf{0,765 [0,573; 0,931]} & \textbf{0,876 [0,758; 0,965]} \\
+ & \texttt{BKL} ($N=227$) & 0,251 [0,194; 0,310] & 0,972 [0,964; 0,979] & 0,340 [0,273; 0,406] & 0,612 [0,583; 0,642] & 0,223 [0,166; 0,283] & 0,494 [0,434; 0,549] \\
+ & \textbf{\texttt{MEL} ($N=238$)} & \textbf{0,861 [0,816; 0,904]} & 0,680 [0,658; 0,703] & 0,400 [0,361; 0,436] & 0,771 [0,744; 0,794] & 0,541 [0,489; 0,588] & 0,765 [0,741; 0,787] \\
+ & \texttt{NV} ($N=1.375$) & 0,599 [0,573; 0,624] & 0,975 [0,963; 0,986] & \textbf{0,743 [0,723; 0,762]} & 0,787 [0,772; 0,801] & 0,573 [0,545; 0,602] & 0,764 [0,747; 0,781] \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{\textbf{Externa}\\\textbf{BCN20000 + MSK}\\($N_{\text{ext}} = 2.546$)}}
+ & \texttt{AKIEC} ($N=131$) & 0,046 [0,014; 0,085] & 0,995 [0,992; 0,998] & 0,081 [0,026; 0,144] & 0,520 [0,504; 0,540] & 0,041 [0,008; 0,080] & 0,213 [0,119; 0,290] \\
+ & \texttt{BCC} ($N=564$) & 0,264 [0,229; 0,298] & 0,919 [0,907; 0,931] & 0,341 [0,301; 0,379] & \textbf{0,592 [0,573; 0,609]} & \textbf{0,183 [0,146; 0,218]} & 0,493 [0,458; 0,524] \\
+ & \texttt{DF} ($N=27$, rara) & 0,111 [0,000; 0,240] & 0,998 [0,996; 1,000] & 0,171 [0,000; 0,341] & 0,555 [0,499; 0,618] & 0,109 [-0,002; 0,237] & 0,333 [0,000; 0,489] \\
+ & \texttt{VASC} ($N=24$, rara) & 0,125 [0,000; 0,273] & 0,992 [0,989; 0,996] & 0,130 [0,000; 0,267] & 0,559 [0,496; 0,631] & 0,117 [-0,008; 0,262] & 0,352 [0,000; 0,519] \\
+ & \texttt{BKL} ($N=264$) & 0,235 [0,184; 0,287] & 0,908 [0,897; 0,920] & 0,232 [0,183; 0,277] & 0,572 [0,546; 0,597] & 0,143 [0,091; 0,195] & 0,462 [0,409; 0,510] \\
+ & \textbf{\texttt{MEL} ($N=627$)} & \textbf{0,820 [0,790; 0,850]} & 0,351 [0,329; 0,373] & \textbf{0,431 [0,405; 0,455]} & 0,586 [0,566; 0,604] & 0,171 [0,133; 0,207] & \textbf{0,537 [0,517; 0,555]} \\
+ & \texttt{NV} ($N=909$) & 0,113 [0,093; 0,136] & 0,966 [0,957; 0,974] & 0,193 [0,161; 0,227] & 0,540 [0,529; 0,552] & 0,079 [0,057; 0,103] & 0,331 [0,300; 0,362] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+A Tabela~\ref{tab:rare_class_uncertainty} evidencia dois padrões críticos de incerteza:
+\begin{enumerate}
+    \item \textbf{Ampla Incerteza em Categorias Ultrarraras (\texttt{DF} e \texttt{VASC}):} Como o \textbf{Dermatofibroma (\texttt{DF})} possui apenas $N_{\text{teste}} = 13$ amostras internas (prevalência de 0,63\%), seu IC 95\% de Recall abrange $38{,}9$ pontos percentuais ($0{,}154$, IC 95\%: $[0{,}000;\, 0{,}389]$), o F1-Score varia em $[0{,}000;\, 0{,}152]$ e o Índice $J$ de Youden ($0{,}129$, IC 95\%: $[-0{,}028;\, 0{,}364]$) cruza zero --- indicando que a discriminação por limiar rígido de \texttt{DF} é estatisticamente indistinguível do acaso sob escassez extrema, apesar de $\operatorname{ROC-AUC} = 0{,}918$ ($\operatorname{PR-AUC} = 0{,}094$, $TP=2, FN=11, FP=51$). De modo semelhante, as \textbf{Lesões Vasculares (\texttt{VASC}, $N=22$)} atingem elevada sensibilidade interna ($0{,}773$) e acurácia balanceada ($\operatorname{BalAcc} = 0{,}883$, $J = 0{,}765$), porém com largura de IC de $35{,}9$ p.p. no Recall ($[0{,}579;\, 0{,}938]$); sob mudança de domínio externa ($N=24$), tanto \texttt{DF} ($J = 0{,}109$, $[-0{,}002;\, 0{,}237]$) quanto \texttt{VASC} ($J = 0{,}117$, $[-0{,}008;\, 0{,}262]$) cruzam zero. Em contrapartida, \textbf{\texttt{BCC}} ($N=100$ interno, $N=564$ externo) e \textbf{\texttt{AKIEC}} ($N=78$ interno, $N=131$ externo) mantêm ICs estritamente positivos de $J$ de Youden em ambas as coortes ($J_{\text{BCC}} = 0{,}681$ $[0{,}592;\, 0{,}770]$ internamente; $0{,}183$ $[0{,}146;\, 0{,}218]$ externamente).
+    \item \textbf{Quantificação do Equilíbrio Sensibilidade--Especificidade:} Internamente, \texttt{VASC} ($\text{G-Mean} = 0{,}876$ $[0{,}758;\, 0{,}965]$) e \texttt{BCC} ($\text{G-Mean} = 0{,}833$ $[0{,}781;\, 0{,}883]$) obtêm o maior equilíbrio conjunto entre sensibilidade e especificidade, enquanto \texttt{MEL} preserva triagem equilibrada ($\operatorname{TPR} = 0{,}861$ $[0{,}816;\, 0{,}904]$, $\operatorname{TNR} = 0{,}680$ $[0{,}658;\, 0{,}703]$, $\operatorname{BalAcc} = 0{,}771$ $[0{,}744;\, 0{,}794]$, $J = 0{,}541$ $[0{,}489;\, 0{,}588]$, $\text{G-Mean} = 0{,}765$ $[0{,}741;\, 0{,}787]$). No \textit{grouped bootstrap} deduplicado ($N=1.475$), a transição de \texttt{argmax} para $\boldsymbol{\theta}^*$ troca $-0{,}107$ em $J$ de Youden Macro ($0{,}604$ $[0{,}528;\, 0{,}668] \to 0{,}497$ $[0{,}422;\, 0{,}565]$) e $-0{,}071$ em $\text{G-Mean}$ Macro ($0{,}783$ $[0{,}724;\, 0{,}823] \to 0{,}712$ $[0{,}648;\, 0{,}756]$) especificamente para assegurar recall $\ge 80\%$ em melanoma, enquanto externamente em \texttt{BCN20000+MSK} a especificidade ao melanoma recua para $0{,}351$ $[0{,}329;\, 0{,}373]$ ($\text{G-Mean} = 0{,}537$ $[0{,}517;\, 0{,}555]$, $J = 0{,}171$ $[0{,}133;\, 0{,}207]$).
+\end{enumerate}
 
 \subsection{Auditoria Clínica dos Falsos Negativos de Melanoma ($86{,}1\%$ de Recall) vs. Triagem Geral}
 No regime de triagem clínica otimizado por limiares (Tabela~\ref{tab:metricas_por_classe}, Célula 20), dentre os $N_{\text{MEL}} = 238$ melanomas de teste, o modelo híbrido detectou corretamente $\mathbf{TP_{\text{MEL}} = 205}$ (\textbf{Recall / Sensibilidade $= 86{,}1\%$}, Valor Preditivo Negativo $\mathbf{\text{NPV} = 97{,}4\%}$) e omitiu apenas $\mathbf{FN_{\text{MEL}} = 33}$ (\textbf{Taxa de Falsos Negativos $= 13{,}9\%$}). A auditoria exata de confusão desses 33 melanomas omitidos e dos 581 falsos alarmes na Célula 20 revelou:
